@@ -27,7 +27,6 @@ export function Shell() {
         </NavLink>
         <nav>
           <NavLink to="/browse">卡牌阅览</NavLink>
-          <NavLink to="/lookup">单卡查询</NavLink>
           <NavLink to="/deck">套牌构筑</NavLink>
         </nav>
         <div className="top-actions">

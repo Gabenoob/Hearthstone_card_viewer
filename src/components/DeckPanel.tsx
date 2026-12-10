@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from "react"
 import { useNavigate } from "react-router-dom"
 import { useCatalog } from "../data/catalog"
-import { CLASS_COLORS, CLASS_LABELS, CLASS_ORDER, DEFAULT_HEROES, classLabel, formatLabel, setLabel } from "../labels"
+import { CLASS_COLORS, CLASS_LABELS, CLASS_ORDER, DEFAULT_HEROES, classLabel, formatLabel } from "../labels"
 import { encodeDeckCode } from "../lib/deckstring"
+import { fabledAttachments, groupDeckEntries } from "../lib/fabled"
 import { deckCardCount, deckSizeLimit, isBandManager, pruneDeck, runeTotals, uniqueCards, validateDeck } from "../lib/rules"
 import { useDecks } from "../state/decks"
 import { useLocale } from "../state/locale"
@@ -39,6 +40,7 @@ export function DeckPanel({
     rename,
     setClass,
     setFormat,
+    removeCards,
     removeCopy,
     removeSide,
     setCards,
@@ -54,9 +56,22 @@ export function DeckPanel({
   const hero = active.heroDbfId ? index?.byDbf.get(active.heroDbfId) : undefined
   const runes = runeTotals(present)
   const runeSum = runes.blood + runes.frost + runes.unholy
-  const rows = active.cards
-    .map((entry) => ({ entry, card: index?.byDbf.get(entry.dbfId) }))
-    .sort((a, b) => (a.card?.cost ?? 99) - (b.card?.cost ?? 99) || (a.card?.name || "").localeCompare(b.card?.name || "", "zh-CN"))
+  const rows = groupDeckEntries(active.cards, index?.cards ?? []).sort(
+    (a, b) => (a.card?.cost ?? 99) - (b.card?.cost ?? 99) || (a.card?.name || "").localeCompare(b.card?.name || "", "zh-CN"),
+  )
+  const removeEntry = (dbfId: number) => {
+    const card = index?.byDbf.get(dbfId)
+    if (!card || !index) {
+      removeCopy(dbfId)
+      return
+    }
+    const attached = fabledAttachments(card, index.cards)
+    if (attached.length === 0) {
+      removeCopy(dbfId)
+      return
+    }
+    removeCards([card.dbfId, ...attached.map((item) => item.dbfId)])
+  }
   const band = present.find(isBandManager)
   const canonical = useMemo(() => {
     if (!active.heroDbfId) return ""
@@ -198,21 +213,39 @@ export function DeckPanel({
 
       <ol className="deck-list">
         {rows.length === 0 && <li className="empty">从左侧把卡牌加进来。</li>}
-        {rows.map(({ entry, card }) => (
-          <li key={entry.dbfId}>
-            <button type="button" className="deck-row" onClick={() => card && navigate(`/card/${encodeURIComponent(card.id)}`)}>
-              <span className="mana-gem">{card?.cost ?? "?"}</span>
-              <span className="deck-name" style={{ borderColor: CLASS_COLORS[card?.cardClass || "NEUTRAL"] }}>
-                {card ? nameOf(card) : `未知卡牌 #${entry.dbfId}`}
-              </span>
-            </button>
-            <span className="qty">
-              <button type="button" onClick={() => removeCopy(entry.dbfId)} aria-label="减少一张">
-                −
+        {rows.map(({ entry, card, attachments }) => (
+          <li key={entry.dbfId} className={attachments.length > 0 ? "has-fabled" : undefined}>
+            <div className="deck-line">
+              <button type="button" className="deck-row" onClick={() => card && navigate(`/card/${encodeURIComponent(card.id)}`)}>
+                <span className="mana-gem">{card?.cost ?? "?"}</span>
+                <span className="deck-name" style={{ borderColor: CLASS_COLORS[card?.cardClass || "NEUTRAL"] }}>
+                  {card ? nameOf(card) : `未知卡牌 #${entry.dbfId}`}
+                </span>
               </button>
-              <b>{entry.count}</b>
-              <span className="set-mini">{card ? setLabel(card.set) : ""}</span>
-            </span>
+              <span className="qty">
+                <button type="button" onClick={() => removeEntry(entry.dbfId)} aria-label="减少一张">
+                  −
+                </button>
+                <b>{entry.count}</b>
+              </span>
+            </div>
+            {attachments.length > 0 && (
+              <ul className="fabled-nest">
+                <li className="fabled-label">附属牌</li>
+                {attachments.map((item) => (
+                  <li key={item.entry.dbfId}>
+                    <button
+                      type="button"
+                      className="deck-row"
+                      onClick={() => item.card && navigate(`/card/${encodeURIComponent(item.card.id)}`)}
+                    >
+                      <span className="mana-gem">{item.card?.cost ?? "?"}</span>
+                      <span className="deck-name">{item.card ? nameOf(item.card) : `#${item.entry.dbfId}`}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ol>

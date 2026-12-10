@@ -1,5 +1,6 @@
 import { STANDARD_SET_IDS, TOURIST_CLASSES, setLabel } from "../labels"
 import type { AddCheck, Card, DeckEntry, SavedDeck } from "../types"
+import { fabledAttachments, isFabledAttachment, isFabledMain, packageAddition } from "./fabled"
 import { primaryText } from "./text"
 
 export type CardLookup = {
@@ -23,6 +24,7 @@ export function sameCopy(a: Card, b: Card): boolean {
 }
 
 export function explicitCopyLimit(card: Card): number | null {
+  if (/奇闻/.test(card.text)) return null
   const match = /其中有(\d+)张/.exec(card.text)
   if (!match) return null
   const count = Number(match[1])
@@ -172,6 +174,9 @@ export function canAdd(
   options: AddOptions = {},
 ): AddCheck {
   if (!deck.heroClass) return { ok: false, reason: "请先选择职业" }
+  if (isFabledAttachment(card)) {
+    return { ok: false, reason: `「${card.name}」是奇闻附属牌，加入主牌时会自动带上` }
+  }
   const formatReason = formatAllows(card, deck.format)
   if (formatReason) return { ok: false, reason: formatReason }
 
@@ -181,7 +186,8 @@ export function canAdd(
     return { ok: false, reason: "这张牌不属于当前职业" }
   }
 
-  const parity = parityMode([...present, card])
+  const incoming = packageAddition(card, deck.cards, lookup.byDbf.values()).filter((item) => item.dbfId !== card.dbfId)
+  const parity = parityMode([...present, card, ...incoming])
   if (parity === "conflict") return { ok: false, reason: "套牌不能同时要求偶数和奇数费用" }
   for (const member of [...present, card]) {
     const parityReason = parityAllows(member, parity)
@@ -198,14 +204,20 @@ export function canAdd(
     }
   }
 
+  const slots = 1 + incoming.length
   if (!options.ignoreSize) {
     const expanded = resolveEntries(deck.cards, lookup)
-    const limit = deckSizeLimit([...expanded, card])
+    const limit = deckSizeLimit([...expanded, card, ...incoming])
     const size = deck.cards.reduce((sum, entry) => sum + entry.count, 0)
-    if (size + 1 > limit) return { ok: false, reason: `套牌已满（${limit} 张）` }
+    if (size + slots > limit) {
+      return {
+        ok: false,
+        reason: slots > 1 ? `这组奇闻要占 ${slots} 张，套牌只剩 ${Math.max(0, limit - size)} 个空位` : `套牌已满（${limit} 张）`,
+      }
+    }
   }
 
-  const after = [...present, card]
+  const after = [...present, card, ...incoming]
   const runes = runeTotals(after)
   if (runes.blood + runes.frost + runes.unholy > 3) {
     return {
@@ -292,8 +304,9 @@ export function validateDeck(deck: SavedDeck, lookup: CardLookup): DeckIssue[] {
     if (deck.heroClass && !playableBy(card, deck.heroClass, extra) && deck.cards.some((item) => item.dbfId === entry.dbfId)) {
       issues.push({ level: "error", message: `「${card.name}」不属于当前职业` })
     }
+    const packaged = isFabledAttachment(card) && present.some((main) => isFabledMain(main) && fabledAttachments(main, lookup.byDbf.values()).some((item) => item.dbfId === card.dbfId))
     const formatReason = formatAllows(card, deck.format)
-    if (formatReason && deck.cards.some((item) => item.dbfId === entry.dbfId)) {
+    if (formatReason && !packaged && deck.cards.some((item) => item.dbfId === entry.dbfId)) {
       issues.push({ level: "error", message: `「${card.name}」：${formatReason}` })
     }
     const parityReason = parityAllows(card, parity)

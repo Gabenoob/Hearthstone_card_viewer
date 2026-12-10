@@ -4,6 +4,7 @@ import { DeckPanel } from "../components/DeckPanel"
 import { useCatalog } from "../data/catalog"
 import { decodeDeckCode } from "../lib/deckstring"
 import { defaultFilters } from "../lib/search"
+import { packageAddition } from "../lib/fabled"
 import { canAdd, canAddSideboard, isBandManager, listable, uniqueCards } from "../lib/rules"
 import type { Card, Filters } from "../types"
 import { useDecks } from "../state/decks"
@@ -14,7 +15,7 @@ let memory = defaultFilters()
 export function DeckPage() {
   const { index } = useCatalog()
   const toast = useToast()
-  const { active, addCopy, addSide, applyImport } = useDecks()
+  const { active, addCards, addSide, applyImport } = useDecks()
   const [filters, setFilters] = useState<Filters>(memory)
   const [onlyLegal, setOnlyLegal] = useState(true)
   const [addTarget, setAddTarget] = useState<"deck" | "side">("deck")
@@ -60,7 +61,9 @@ export function DeckPage() {
       toast(check.reason || "不能加入套牌")
       return
     }
-    addCopy(card.dbfId)
+    const added = packageAddition(card, active.cards, index.cards)
+    addCards(added.map((item) => item.dbfId))
+    if (added.length > 1) toast(`已加入「${card.name}」和 ${added.length - 1} 张附属牌`)
   }
 
   const onImport = () => {

@@ -14,6 +14,8 @@ type DeckContextValue = {
   setClass: (heroClass: string) => void
   setFormat: (format: number) => void
   addCopy: (dbfId: number) => void
+  addCards: (dbfIds: number[]) => void
+  removeCards: (dbfIds: number[]) => void
   removeCopy: (dbfId: number) => void
   setCards: (cards: DeckEntry[]) => void
   addSide: (dbfId: number, ownerDbfId: number) => void
@@ -125,6 +127,20 @@ export function DeckProvider({ children }: { children: ReactNode }) {
         })),
       setFormat: (format) => patch((deck) => ({ ...deck, format })),
       addCopy: (dbfId) => changeMain(dbfId, 1),
+      addCards: (dbfIds) =>
+        patch((deck) => {
+          const cards = deck.cards.map((entry) => ({ ...entry }))
+          for (const dbfId of dbfIds) {
+            const found = cards.find((entry) => entry.dbfId === dbfId)
+            if (found) found.count += 1
+            else cards.push({ dbfId, count: 1 })
+          }
+          return { ...deck, cards }
+        }),
+      removeCards: (dbfIds) => {
+        const drop = new Set(dbfIds)
+        patch((deck) => ({ ...deck, cards: deck.cards.filter((entry) => !drop.has(entry.dbfId)) }))
+      },
       removeCopy: (dbfId) => changeMain(dbfId, -1),
       setCards: (cards) => patch((deck) => ({ ...deck, cards })),
       addSide: (dbfId, ownerDbfId) =>

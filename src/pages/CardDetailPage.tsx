@@ -6,7 +6,6 @@ import { useCatalog } from "../data/catalog"
 import { heroPowerOf, relatedOf, reprintsOf } from "../data/model"
 import {
   CLASS_COLORS,
-  MECHANIC_LABELS,
   RACE_LABELS,
   RARITY_COLORS,
   SCHOOL_LABELS,
@@ -15,6 +14,8 @@ import {
   setLabel,
   typeLabel,
 } from "../labels"
+import { packageAddition } from "../lib/fabled"
+import { explanationsFor } from "../lib/keywords"
 import { canAdd } from "../lib/rules"
 import { useDecks } from "../state/decks"
 import { useLocale } from "../state/locale"
@@ -26,7 +27,7 @@ export function CardDetailPage() {
   const cardId = decodeURIComponent(params.cardId || "")
   const { index } = useCatalog()
   const { locale, nameOf, textOf, flavorOf } = useLocale()
-  const { active, addCopy } = useDecks()
+  const { active, addCards } = useDecks()
   const toast = useToast()
   const navigate = useNavigate()
   const card = index?.byId.get(cardId)
@@ -53,7 +54,7 @@ export function CardDetailPage() {
   const reward = card.questReward ? index.byId.get(card.questReward) : undefined
   const otherName = locale === "en" ? card.name : card.nameEn
   const classes = card.classes.length ? card.classes.map(classLabel).join(" / ") : classLabel(card.cardClass)
-  const keywords = card.mechanics.map((mech) => MECHANIC_LABELS[mech]).filter(Boolean)
+  const explained = explanationsFor(card, locale)
 
   const add = () => {
     const check = canAdd(card, active, index)
@@ -61,8 +62,13 @@ export function CardDetailPage() {
       toast(check.reason || "不能加入套牌")
       return
     }
-    addCopy(card.dbfId)
-    toast(`已将「${nameOf(card)}」加入「${active.name}」`)
+    const added = packageAddition(card, active.cards, index.cards)
+    addCards(added.map((item) => item.dbfId))
+    toast(
+      added.length > 1
+        ? `已将「${nameOf(card)}」和 ${added.length - 1} 张附属牌加入「${active.name}」`
+        : `已将「${nameOf(card)}」加入「${active.name}」`,
+    )
   }
 
   return (
@@ -103,14 +109,15 @@ export function CardDetailPage() {
               <RichText text={textOf(card)} />
             </p>
           )}
-          {keywords.length > 0 && (
-            <div className="tags">
-              {keywords.map((keyword) => (
-                <span className="tag" key={keyword}>
-                  {keyword}
-                </span>
+          {explained.length > 0 && (
+            <ul className="keyword-help">
+              {explained.map((keyword) => (
+                <li key={keyword.id}>
+                  <strong>{keyword.name}</strong>
+                  <span>{keyword.text}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
           {flavorOf(card) && <blockquote>{flavorOf(card)}</blockquote>}
           <p className="fine">
