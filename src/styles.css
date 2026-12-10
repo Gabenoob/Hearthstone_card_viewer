@@ -404,7 +404,7 @@ blockquote { margin: 14px 0; color: #efe0c4; font-style: italic; }
 .issues .error { background: rgba(224, 122, 104, 0.15); color: #ffc7be; }
 .issues .warn { background: rgba(226, 177, 90, 0.12); color: #ffe1a8; }
 .deck-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.deck-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.deck-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .deck-list li { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
 .deck-line { display: flex; align-items: center; gap: 6px; }
 .sideboard li { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
@@ -428,7 +428,7 @@ blockquote { margin: 14px 0; color: #efe0c4; font-style: italic; }
   gap: 8px;
   align-items: center;
   text-align: left;
-  height: 52px;
+  height: 40px;
   min-width: 0;
   border: 0;
   border-radius: 8px;
@@ -456,8 +456,9 @@ blockquote { margin: 14px 0; color: #efe0c4; font-style: italic; }
   mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 100%);
 }
 .mana-gem {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  font-size: 0.82rem;
   border-radius: 50%;
   display: grid;
   place-items: center;
