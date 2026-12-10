@@ -75,7 +75,6 @@ export type Filters = {
   school: string
   race: string
   scope: "all" | "standard"
-  showSkins: boolean
   showRetired: boolean
   showClassic: boolean
   showTokens: boolean

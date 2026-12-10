@@ -105,7 +105,6 @@ export const SET_ORDER = [
   "EXPERT1",
   "VANILLA",
   "CORE_HIDDEN",
-  "HERO_SKINS",
 ]
 
 export const CLASS_ORDER = [

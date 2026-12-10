@@ -40,7 +40,9 @@ export function Filters({
   const { index } = useCatalog()
   const searchRef = useRef<HTMLInputElement>(null)
   const sets = useMemo(() => {
-    const present = new Set((index?.cards ?? []).filter((card) => card.collectible).map((card) => card.set))
+    const present = new Set(
+      (index?.cards ?? []).filter((card) => card.collectible && card.set !== "HERO_SKINS").map((card) => card.set),
+    )
     const ordered = SET_ORDER.filter((id) => present.has(id))
     for (const id of present) if (!ordered.includes(id)) ordered.push(id)
     return ordered
@@ -228,10 +230,6 @@ export function Filters({
       )}
 
       <div className="checks">
-        <label className="check">
-          <input type="checkbox" checked={value.showSkins} onChange={(event) => patch({ showSkins: event.target.checked })} />
-          英雄皮肤
-        </label>
         <label className="check">
           <input
             type="checkbox"

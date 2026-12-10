@@ -14,7 +14,6 @@ export function defaultFilters(): Filters {
     school: "",
     race: "",
     scope: "all",
-    showSkins: false,
     showRetired: false,
     showClassic: false,
     showTokens: false,
@@ -31,7 +30,7 @@ export function filterCards(
   const out: Card[] = []
   for (const card of cards) {
     if (!filters.showTokens && !card.collectible) continue
-    if (!filters.showSkins && card.set === "HERO_SKINS" && filters.set !== "HERO_SKINS") continue
+    if (card.set === "HERO_SKINS") continue
     if (!filters.showRetired && card.set === "CORE_HIDDEN" && filters.set !== "CORE_HIDDEN") continue
     if (!filters.showClassic && card.set === "VANILLA" && filters.set !== "VANILLA") continue
     if (filters.set && card.set !== filters.set) continue
