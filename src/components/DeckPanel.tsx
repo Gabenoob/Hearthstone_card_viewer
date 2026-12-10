@@ -78,6 +78,9 @@ export function DeckPanel({
     removeCards([card.dbfId, ...attached.map((item) => item.dbfId)])
   }
   const band = present.find(isBandManager)
+  useEffect(() => {
+    if (!band && addTarget === "side") onAddTarget("deck")
+  }, [band, addTarget, onAddTarget])
   const canonical = useMemo(() => {
     if (!active.heroDbfId) return ""
     try {
@@ -166,14 +169,16 @@ export function DeckPanel({
         </label>
       </div>
 
-      <div className="seg" role="group" aria-label="加入位置">
-        <button type="button" className={addTarget === "deck" ? "active" : ""} onClick={() => onAddTarget("deck")}>
-          加入主牌
-        </button>
-        <button type="button" className={addTarget === "side" ? "active" : ""} onClick={() => onAddTarget("side")}>
-          加入乐队
-        </button>
-      </div>
+      {band && (
+        <div className="seg" role="group" aria-label="加入位置">
+          <button type="button" className={addTarget === "deck" ? "active" : ""} onClick={() => onAddTarget("deck")}>
+            加入主牌
+          </button>
+          <button type="button" className={addTarget === "side" ? "active" : ""} onClick={() => onAddTarget("side")}>
+            加入乐队
+          </button>
+        </div>
+      )}
 
       <div className={`status-pill ${ready ? "ok" : errors.length ? "bad" : "mid"}`}>
         <strong>
