@@ -56,12 +56,24 @@ export function cardById(cards: Iterable<Card>, id: string): Card | undefined {
 export function fabledAttachments(card: Card, cards: Iterable<Card>): Card[] {
   const ids = FABLED_ATTACHMENTS[card.id]
   if (!ids) return []
+  const byId = new Map<string, Card>()
+  for (const item of cards) if (!byId.has(item.id)) byId.set(item.id, item)
   const found: Card[] = []
   for (const id of ids) {
-    const attached = cardById(cards, id)
+    const attached = byId.get(id)
     if (attached) found.push(attached)
   }
   return found
+}
+
+/** A generated companion sitting under its Fabled main. These are not checked as deck cards. */
+export function isPackagedAttachment(card: Card, present: Iterable<Card>): boolean {
+  const ownerId = fabledOwnerId(card.id)
+  if (!ownerId) return false
+  for (const main of present) {
+    if (main.id === ownerId && isFabledMain(main)) return true
+  }
+  return false
 }
 
 export function isFabledAttachment(card: Card): boolean {

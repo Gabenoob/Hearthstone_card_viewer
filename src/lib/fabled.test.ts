@@ -4,7 +4,7 @@ import { buildIndex } from "../data/model"
 import type { Card, SavedDeck } from "../types"
 import { decodeDeckCode, encodeDeckCode } from "./deckstring"
 import { countedCopies, fabledAttachments, groupDeckEntries, isFabledAttachment, isFabledMain, packageAddition } from "./fabled"
-import { canAdd, deckCardCount, validateDeck } from "./rules"
+import { canAdd, deckCardCount, pruneDeck, validateDeck } from "./rules"
 
 const MURADIN_DECK =
   "AAECAaoIBq+fBJegBPCuBdumB9+mB+WmBwzq5wP5nwT9nwSkpwaopwbCvgakwAbk6gaglgfwqgf1rAe8sQcAAA=="
@@ -80,6 +80,24 @@ describe("fabled packages", () => {
     })
     expect(canAdd(muradin, full, index).reason).toMatch(/已满/)
     expect(canAdd(index.byId.get("TIME_209t") as Card, deck(), index).reason).toMatch(/附属/)
+  })
+
+  it("does not validate Fabled companions as illegal tokens", () => {
+    const queen = index.byId.get("TIME_852") as Card
+    const added = packageAddition(queen, [], index.byDbf.values())
+    expect(added.map((card) => card.name)).toEqual(["碧蓝女王辛达苟萨", "碧蓝之王玛里苟斯", "碧蓝誓言石"])
+    const packaged = deck({
+      heroClass: "MAGE",
+      heroDbfId: 637,
+      cards: added.map((card) => ({ dbfId: card.dbfId, count: 1 })),
+    })
+    const issues = validateDeck(packaged, index)
+    expect(issues.filter((issue) => /誓言石|玛里苟斯|衍生物|不属于当前职业/.test(issue.message))).toEqual([])
+    expect(pruneDeck(packaged, index).map((entry) => index.byDbf.get(entry.dbfId)?.name)).toEqual([
+      "碧蓝女王辛达苟萨",
+      "碧蓝之王玛里苟斯",
+      "碧蓝誓言石",
+    ])
   })
 
   it("counts the Rafaam package as one card inside a 40-card deck", () => {

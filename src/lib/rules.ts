@@ -1,6 +1,6 @@
 import { STANDARD_SET_IDS, TOURIST_CLASSES, setLabel } from "../labels"
 import type { AddCheck, Card, DeckEntry, SavedDeck } from "../types"
-import { countedCopies, fabledAttachments, isFabledAttachment, isFabledMain, packageAddition } from "./fabled"
+import { countedCopies, fabledOwnerId, isFabledAttachment, isPackagedAttachment, packageAddition } from "./fabled"
 import { primaryText } from "./text"
 
 export type CardLookup = {
@@ -314,7 +314,8 @@ export function validateDeck(deck: SavedDeck, lookup: CardLookup): DeckIssue[] {
     issues.push({ level: "warn", message: "扭曲模式的可用系列随赛季变化，这里不校验系列" })
   }
 
-  const parity = parityMode(present)
+  const checked = present.filter((card) => !isPackagedAttachment(card, present))
+  const parity = parityMode(checked)
   if (parity === "conflict") {
     issues.push({ level: "error", message: "套牌同时包含偶数费用和奇数费用的限制" })
   }
@@ -322,7 +323,7 @@ export function validateDeck(deck: SavedDeck, lookup: CardLookup): DeckIssue[] {
   const seen = new Map<number, { count: number; name: string; limit: number }>()
   for (const entry of [...deck.cards, ...deck.sideboards.map((side) => ({ dbfId: side.dbfId, count: side.count }))]) {
     const card = lookup.byDbf.get(entry.dbfId)
-    if (!card) continue
+    if (!card || isPackagedAttachment(card, present)) continue
     const key = groupKey(card)
     const group = groupCards(card, lookup)
     const cap = maxCopies(card, group)
@@ -331,17 +332,15 @@ export function validateDeck(deck: SavedDeck, lookup: CardLookup): DeckIssue[] {
     prev.limit = Math.max(prev.limit, cap)
     seen.set(key, prev)
 
-    const packaged = isFabledAttachment(card) && present.some((main) => isFabledMain(main) && fabledAttachments(main, lookup.byDbf.values()).some((item) => item.dbfId === card.dbfId))
     if (
       deck.heroClass &&
       !inDeckBuilderPool(card, deck, present) &&
-      !packaged &&
       deck.cards.some((item) => item.dbfId === entry.dbfId)
     ) {
       issues.push({ level: "error", message: `「${card.name}」不属于当前职业` })
     }
     const formatReason = formatAllows(card, deck.format)
-    if (formatReason && !packaged && deck.cards.some((item) => item.dbfId === entry.dbfId)) {
+    if (formatReason && deck.cards.some((item) => item.dbfId === entry.dbfId)) {
       issues.push({ level: "error", message: `「${card.name}」：${formatReason}` })
     }
     const parityReason = parityAllows(card, parity)
@@ -356,7 +355,7 @@ export function validateDeck(deck: SavedDeck, lookup: CardLookup): DeckIssue[] {
     }
   }
 
-  const runes = runeTotals(present)
+  const runes = runeTotals(checked)
   const runeSum = runes.blood + runes.frost + runes.unholy
   if (runeSum > 3) {
     issues.push({
@@ -367,7 +366,7 @@ export function validateDeck(deck: SavedDeck, lookup: CardLookup): DeckIssue[] {
 
   const duplicates = [...seen.values()].some((item) => item.count > 1)
   if (duplicates) {
-    const highlanders = present.filter(isHighlander)
+    const highlanders = checked.filter(isHighlander)
     if (highlanders.length > 0) {
       const names = highlanders.slice(0, 3).map((card) => card.name).join("、")
       issues.push({
@@ -377,7 +376,7 @@ export function validateDeck(deck: SavedDeck, lookup: CardLookup): DeckIssue[] {
     }
   }
 
-  for (const card of present) {
+  for (const card of checked) {
     const required = explicitCopyLimit(card)
     if (required && (seen.get(groupKey(card))?.count ?? 0) !== required) {
       issues.push({
@@ -428,6 +427,7 @@ export function listable(card: Card, deck: SavedDeck, lookup: CardLookup): boole
 }
 
 export function pruneDeck(deck: SavedDeck, lookup: CardLookup): DeckEntry[] {
+  const present = uniqueCards(deck.cards, lookup)
   const draft: SavedDeck = { ...deck, cards: [], sideboards: deck.sideboards }
   for (const entry of deck.cards) {
     const card = lookup.byDbf.get(entry.dbfId)
@@ -435,6 +435,7 @@ export function pruneDeck(deck: SavedDeck, lookup: CardLookup): DeckEntry[] {
       draft.cards.push({ ...entry })
       continue
     }
+    if (isPackagedAttachment(card, present)) continue
     let count = 0
     for (let i = 0; i < entry.count; i += 1) {
       const check = canAdd(card, draft, lookup, { ignoreSize: true })
@@ -445,6 +446,14 @@ export function pruneDeck(deck: SavedDeck, lookup: CardLookup): DeckEntry[] {
       else draft.cards.push({ dbfId: card.dbfId, count: 1 })
     }
     if (count === 0) continue
+  }
+  const kept = new Set(draft.cards.map((entry) => entry.dbfId))
+  for (const entry of deck.cards) {
+    const card = lookup.byDbf.get(entry.dbfId)
+    if (!card || !isPackagedAttachment(card, present)) continue
+    const ownerId = fabledOwnerId(card.id)
+    const ownerKept = present.some((main) => main.id === ownerId && kept.has(main.dbfId))
+    if (ownerKept) draft.cards.push({ ...entry })
   }
   return draft.cards.filter((entry) => entry.count > 0)
 }
