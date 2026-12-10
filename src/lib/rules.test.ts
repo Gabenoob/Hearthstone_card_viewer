@@ -245,6 +245,46 @@ describe("deck rules", () => {
     expect(issues.some((issue) => issue.level === "warn" && issue.message.includes("雷诺"))).toBe(true)
   })
 
+  it("allows only one Old God in a deck", () => {
+    const nzoth = card({
+      id: "BE_017",
+      dbfId: 17017,
+      name: "恩佐斯，梦境之末",
+      text: "<b>古神</b>\n减费",
+      set: "BE",
+      rarity: "LEGENDARY",
+      cardClass: "NEUTRAL",
+    })
+    const cthun = card({
+      id: "BE_013",
+      dbfId: 17013,
+      name: "克苏恩，帝国之眼",
+      text: "<b>古神</b>\n四倍",
+      set: "BE",
+      rarity: "LEGENDARY",
+      cardClass: "NEUTRAL",
+    })
+    const mention = card({
+      id: "BE_EVENT_108",
+      dbfId: 17108,
+      name: "上古之神的低语",
+      text: "你的<b>古神</b>的法力值消耗减少（2）点。",
+      set: "BE",
+      type: "SPELL",
+      cardClass: "ROGUE",
+      cost: 2,
+      attack: null,
+      health: null,
+    })
+    const gods = lookup([...cards, nzoth, cthun, mention])
+    expect(canAdd(nzoth, deck(), gods).ok).toBe(true)
+    const withNzoth = deck({ cards: [{ dbfId: nzoth.dbfId, count: 1 }] })
+    expect(canAdd(cthun, withNzoth, gods).reason).toMatch(/一张古神/)
+    expect(canAdd(nzoth, withNzoth, gods).reason).toMatch(/传说/)
+    const both = deck({ cards: [{ dbfId: nzoth.dbfId, count: 1 }, { dbfId: cthun.dbfId, count: 1 }] })
+    expect(validateDeck(both, gods).some((issue) => issue.level === "error" && issue.message.includes("古神"))).toBe(true)
+  })
+
   it("enforces even-cost decks and rune limits", () => {
     const withGenn = deck({ format: 1, cards: [{ dbfId: genn.dbfId, count: 1 }] })
     expect(canAdd(fireball, withGenn, index).ok).toBe(true)

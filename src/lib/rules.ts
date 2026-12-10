@@ -55,6 +55,32 @@ export function isHighlander(card: Card): boolean {
   return card.text.includes("没有相同的牌")
 }
 
+export function isOldGod(card: Card): boolean {
+  return /^\s*<b>古神<\/b>/.test(primaryText(card.text))
+}
+
+function oldGodsIn(deck: SavedDeck, lookup: CardLookup): Card[] {
+  const found: Card[] = []
+  const seen = new Set<number>()
+  for (const entry of [...deck.cards, ...deck.sideboards]) {
+    if (entry.count <= 0) continue
+    const card = lookup.byDbf.get(entry.dbfId)
+    if (!card || !isOldGod(card)) continue
+    const key = groupKey(card)
+    if (seen.has(key)) continue
+    seen.add(key)
+    found.push(card)
+  }
+  return found
+}
+
+function oldGodConflict(card: Card, deck: SavedDeck, lookup: CardLookup): string | null {
+  if (!isOldGod(card)) return null
+  const existing = oldGodsIn(deck, lookup).find((other) => groupKey(other) !== groupKey(card))
+  if (!existing) return null
+  return `一套牌只能放入一张古神，已经有「${existing.name}」`
+}
+
 export function isBandManager(card: Card): boolean {
   return card.text.includes("组建一支乐队")
 }
@@ -241,6 +267,9 @@ export function canAdd(
     }
   }
 
+  const godReason = oldGodConflict(card, deck, lookup)
+  if (godReason) return { ok: false, reason: godReason }
+
   if (!options.ignoreSize) {
     const expanded = resolveEntries(deck.cards, lookup)
     const limit = deckSizeLimit([...expanded, card, ...incoming])
@@ -280,6 +309,8 @@ export function canAddSideboard(
   if (copiesOf(card, deck, lookup) + 1 > limit) {
     return { ok: false, reason: limit === 1 ? "传说卡牌最多放入 1 张" : `这张牌最多放入 ${limit} 张` }
   }
+  const godReason = oldGodConflict(card, deck, lookup)
+  if (godReason) return { ok: false, reason: godReason }
   return { ok: true }
 }
 
@@ -354,6 +385,14 @@ export function validateDeck(deck: SavedDeck, lookup: CardLookup): DeckIssue[] {
     if (item.count > item.limit) {
       issues.push({ level: "error", message: `「${item.name}」放入了 ${item.count} 张，上限是 ${item.limit} 张` })
     }
+  }
+
+  const oldGods = oldGodsIn(deck, lookup)
+  if (oldGods.length > 1) {
+    issues.push({
+      level: "error",
+      message: `一套牌只能放入一张古神：${oldGods.map((card) => card.name).join("、")}`,
+    })
   }
 
   const runes = runeTotals(checked)

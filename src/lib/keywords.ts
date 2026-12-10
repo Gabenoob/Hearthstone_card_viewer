@@ -167,6 +167,14 @@ const KEYWORDS: Record<string, KeywordCopy> = {
     textZh: "点击泰坦不会直接攻击，而是从三个技能里选择一个。",
     textEn: "Clicking a Titan offers three abilities instead of attacking.",
   },
+  OLD_GOD: {
+    zh: "古神",
+    en: "Old God",
+    textZh:
+      "一套牌只能放入一张。拥有四种强大技能，每场对战中每项只能使用一次；每回合（含打出当回合）最多可使用两项。全部技能使用完毕前无法攻击，用完后便可正常攻击。",
+    textEn:
+      "Include only one in your deck. Each has four powerful abilities usable once per game; you may use two per turn (including the turn it is played). It can't attack until all abilities are used.",
+  },
   COLOSSAL: {
     zh: "巨型",
     en: "Colossal",
@@ -338,6 +346,7 @@ export function explanationsFor(card: Card, locale: Locale): KeywordExplanation[
   const text = primaryText(card.text)
   if (/奇闻\s*\+/.test(text)) push("FABLED_PLUS")
   else if (/奇闻/.test(text) || /\bFabled\b/i.test(primaryText(card.textEn))) push("FABLED")
+  if (/<b>古神<\/b>/.test(text) || /\bOld God\b/i.test(primaryText(card.textEn))) push("OLD_GOD")
   for (const mechanic of card.mechanics) {
     if (MECHANIC_LABELS[mechanic] || KEYWORDS[mechanic]) push(mechanic)
   }
