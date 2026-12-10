@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react"
 import { useCatalog } from "../data/catalog"
-import { CLASS_COLORS, CLASS_LABELS, CLASS_ORDER, DEFAULT_HEROES, formatLabel } from "../labels"
+import { CLASS_LABELS, CLASS_ORDER, DEFAULT_HEROES, RARITY_COLORS, formatLabel } from "../labels"
 import { encodeDeckCode } from "../lib/deckstring"
 import { fabledAttachments, groupDeckEntries } from "../lib/fabled"
 import { deckCardCount, deckSizeLimit, isBandManager, pruneDeck, runeTotals, uniqueCards, validateDeck } from "../lib/rules"
@@ -9,6 +9,11 @@ import { useLocale } from "../state/locale"
 import { useToast } from "../state/toast"
 import { useCardDetail } from "./CardDetailDialog"
 import { CardArt } from "./CardArt"
+
+function rarityInk(rarity?: string): { color: string; borderColor: string } {
+  const color = RARITY_COLORS[rarity || "FREE"] || "#e8e4dc"
+  return { color, borderColor: color }
+}
 
 export function DeckPanel({
   addTarget,
@@ -227,7 +232,7 @@ export function DeckPanel({
             <div className="deck-line">
               <button type="button" className="deck-row" onClick={() => card && openCard(card.id)}>
                 <span className="mana-gem">{card?.cost ?? "?"}</span>
-                <span className="deck-name" style={{ borderColor: CLASS_COLORS[card?.cardClass || "NEUTRAL"] }}>
+                <span className="deck-name" style={rarityInk(card?.rarity)}>
                   {card ? nameOf(card) : `未知卡牌 #${entry.dbfId}`}
                 </span>
               </button>
@@ -249,7 +254,9 @@ export function DeckPanel({
                       onClick={() => item.card && openCard(item.card.id)}
                     >
                       <span className="mana-gem">{item.card?.cost ?? "?"}</span>
-                      <span className="deck-name">{item.card ? nameOf(item.card) : `#${item.entry.dbfId}`}</span>
+                      <span className="deck-name" style={rarityInk(item.card?.rarity)}>
+                        {item.card ? nameOf(item.card) : `#${item.entry.dbfId}`}
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -269,7 +276,7 @@ export function DeckPanel({
               const owner = index?.byDbf.get(entry.ownerDbfId)
               return (
                 <li key={`${entry.ownerDbfId}-${entry.dbfId}`}>
-                  <span>
+                  <span style={rarityInk(card?.rarity)}>
                     {card ? nameOf(card) : `#${entry.dbfId}`}
                     <small> · {owner ? nameOf(owner) : "未知所属"}</small>
                   </span>
