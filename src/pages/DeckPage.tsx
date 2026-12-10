@@ -22,7 +22,7 @@ export function DeckPage() {
     useDecks()
   const [stage, setStage] = useState<Stage>("library")
   const [formatChoice, setFormatChoice] = useState<1 | 2>(2)
-  const [cardPool, setCardPool] = useState<"class" | "neutral">("class")
+  const [cardPool, setCardPool] = useState<"all" | "class" | "neutral">("all")
   const [filters, setFilters] = useState<Filters>(memory)
   const [addTarget, setAddTarget] = useState<"deck" | "side">("deck")
   const [code, setCode] = useState("")
@@ -42,7 +42,8 @@ export function DeckPage() {
     (card: Card) => {
       if (!index) return false
       const neutral = matchesClassFilter(card, "NEUTRAL")
-      if (cardPool === "neutral" ? !neutral : neutral) return false
+      if (cardPool === "neutral" && !neutral) return false
+      if (cardPool === "class" && neutral) return false
       return inDeckBuilderPool(card, active, uniqueCards(active.cards, index))
     },
     [index, active, cardPool],
@@ -142,7 +143,7 @@ export function DeckPage() {
                     className="btn primary"
                     onClick={() => {
                       select(deck.id)
-                      setCardPool("class")
+                      setCardPool("all")
                       setStage("build")
                     }}
                   >
@@ -165,7 +166,7 @@ export function DeckPage() {
       <div className="page">
         <header className="page-intro">
           <h1>选择职业</h1>
-          <p>先定标准或狂野，再点职业。构筑时可以在职业牌和中立牌之间切换。</p>
+          <p>先定标准或狂野，再点职业。构筑时可以在全部、职业和中立之间切换。</p>
           <button type="button" className="btn ghost" onClick={backToLibrary}>
             返回套牌列表
           </button>
@@ -187,7 +188,7 @@ export function DeckPage() {
               style={{ ["--chip" as string]: CLASS_COLORS[cls] }}
               onClick={() => {
                 chooseClass(cls, formatChoice)
-                setCardPool("class")
+                setCardPool("all")
                 setFilters((current) => ({ ...current, scope: formatChoice === 2 ? "standard" : "all" }))
                 setStage("build")
               }}
@@ -206,11 +207,14 @@ export function DeckPage() {
       <header className="page-intro">
         <h1>套牌构筑 · {classLabel(active.heroClass)}</h1>
         <div className="seg pool-switch" role="group" aria-label="牌池">
+          <button type="button" className={cardPool === "all" ? "active" : ""} onClick={() => setCardPool("all")}>
+            全部
+          </button>
           <button type="button" className={cardPool === "class" ? "active" : ""} onClick={() => setCardPool("class")}>
-            {classLabel(active.heroClass)}牌
+            职业
           </button>
           <button type="button" className={cardPool === "neutral" ? "active" : ""} onClick={() => setCardPool("neutral")}>
-            中立牌
+            中立
           </button>
         </div>
         <p>
