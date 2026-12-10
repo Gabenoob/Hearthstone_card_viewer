@@ -447,10 +447,9 @@ blockquote { margin: 14px 0; color: #efe0c4; font-style: italic; }
   background-repeat: no-repeat;
   background-size: auto 460%;
   background-position: center 30%;
-  filter: blur(2px);
   mask-image:
-    linear-gradient(90deg, transparent 0%, #000 30%, #000 84%, transparent 100%),
-    linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
+    linear-gradient(90deg, transparent 0%, #000 16%, #000 90%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
   mask-composite: intersect;
   pointer-events: none;
 }
