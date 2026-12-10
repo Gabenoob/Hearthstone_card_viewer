@@ -57,6 +57,9 @@ describe("type-specific filters", () => {
     ]
     expect(filterCards(cards, defaultFilters(), "zh").map((item) => item.id)).toEqual(["core"])
     expect(filterCards(cards, { ...defaultFilters(), set: "VANILLA" }, "zh").map((item) => item.id)).toEqual(["classic"])
+    const retired = card({ id: "old", name: "末日仪式", type: "SPELL", set: "CORE_HIDDEN" })
+    expect(filterCards([retired], defaultFilters(), "zh")).toEqual([])
+    expect(filterCards([retired], { ...defaultFilters(), set: "CORE_HIDDEN" }, "zh").map((item) => item.id)).toEqual(["old"])
   })
 
   it("filters spells by school", () => {

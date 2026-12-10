@@ -233,14 +233,6 @@ export function Filters({
         <label className="check">
           <input
             type="checkbox"
-            checked={value.showRetired}
-            onChange={(event) => patch({ showRetired: event.target.checked })}
-          />
-          失效核心
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
             checked={value.showTokens}
             onChange={(event) => patch({ showTokens: event.target.checked })}
           />
