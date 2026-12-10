@@ -1,0 +1,366 @@
+export const STANDARD_SETS = [
+  "BE",
+  "ESCAPEFROM_VIOLET_HOLD",
+  "CATACLYSM",
+  "TIME_TRAVEL",
+  "THE_LOST_CITY",
+  "EMERALD_DREAM",
+  "EVENT",
+  "CORE",
+] as const
+
+export const STANDARD_SET_IDS = new Set<string>(STANDARD_SETS)
+
+export const SET_LABELS: Record<string, string> = {
+  ALTERAC_VALLEY: "奥特兰克的决裂",
+  THE_BARRENS: "贫瘠之地的锤炼",
+  BE: "黑暗帝国的统治",
+  BOOMSDAY: "砰砰计划",
+  BRM: "黑石山的火焰",
+  BLACK_TEMPLE: "外域的灰烬",
+  CATACLYSM: "大地的裂变",
+  CORE: "核心",
+  CORE_HIDDEN: "核心（失效）",
+  DALARAN: "暗影崛起",
+  DEMON_HUNTER_INITIATE: "恶魔猎手新兵",
+  DARKMOON_FAIRE: "疯狂的暗月马戏团",
+  DRAGONS: "巨龙降临",
+  EMERALD_DREAM: "漫游翡翠梦境",
+  BATTLE_OF_THE_BANDS: "传奇音乐节",
+  EVENT: "活动",
+  EXPERT1: "经典",
+  GANGS: "龙争虎斗加基森",
+  SPACE: "深暗领域",
+  GILNEAS: "女巫森林",
+  GVG: "地精大战侏儒",
+  ICECROWN: "冰封王座的骑士",
+  ESCAPEFROM_VIOLET_HOLD: "逃离紫罗兰监狱",
+  KARA: "卡拉赞之夜",
+  LEGACY: "怀旧",
+  LOE: "探险者协会",
+  LOOTAPALOOZA: "狗头人与地下世界",
+  NAXX: "纳克萨玛斯",
+  OG: "上古之神的低语",
+  PATH_OF_ARTHAS: "阿尔萨斯之路",
+  REVENDRETH: "纳斯利亚堡的悬案",
+  RETURN_OF_THE_LICH_KING: "巫妖王的进军",
+  SCHOLOMANCE: "通灵学园",
+  STORMWIND: "暴风城下的集结",
+  TGT: "冠军的试炼",
+  THE_SUNKEN_CITY: "探寻沉没之城",
+  TITANS: "泰坦诸神",
+  THE_LOST_CITY: "安戈洛龟途",
+  TIME_TRAVEL: "穿越时间流",
+  TROLL: "拉斯塔哈的大乱斗",
+  ULDUM: "奥丹姆奇兵",
+  UNGORO: "勇闯安戈洛",
+  ISLAND_VACATION: "胜地历险记",
+  VANILLA: "经典模式",
+  WILD_WEST: "决战荒芜之地",
+  WHIZBANGS_WORKSHOP: "威兹班的工坊",
+  WONDERS: "时光之穴",
+  YEAR_OF_THE_DRAGON: "迦拉克隆的觉醒",
+  HERO_SKINS: "英雄皮肤",
+}
+
+export const SET_ORDER = [
+  ...STANDARD_SETS,
+  "SPACE",
+  "WHIZBANGS_WORKSHOP",
+  "ISLAND_VACATION",
+  "WILD_WEST",
+  "WONDERS",
+  "TITANS",
+  "BATTLE_OF_THE_BANDS",
+  "RETURN_OF_THE_LICH_KING",
+  "PATH_OF_ARTHAS",
+  "REVENDRETH",
+  "THE_SUNKEN_CITY",
+  "ALTERAC_VALLEY",
+  "STORMWIND",
+  "THE_BARRENS",
+  "DARKMOON_FAIRE",
+  "SCHOLOMANCE",
+  "BLACK_TEMPLE",
+  "DEMON_HUNTER_INITIATE",
+  "YEAR_OF_THE_DRAGON",
+  "DRAGONS",
+  "ULDUM",
+  "DALARAN",
+  "TROLL",
+  "BOOMSDAY",
+  "GILNEAS",
+  "LOOTAPALOOZA",
+  "ICECROWN",
+  "UNGORO",
+  "GANGS",
+  "KARA",
+  "OG",
+  "LOE",
+  "TGT",
+  "BRM",
+  "GVG",
+  "NAXX",
+  "LEGACY",
+  "EXPERT1",
+  "VANILLA",
+  "CORE_HIDDEN",
+  "HERO_SKINS",
+]
+
+export const CLASS_ORDER = [
+  "DEATHKNIGHT",
+  "DEMONHUNTER",
+  "DRUID",
+  "HUNTER",
+  "MAGE",
+  "PALADIN",
+  "PRIEST",
+  "ROGUE",
+  "SHAMAN",
+  "WARLOCK",
+  "WARRIOR",
+  "NEUTRAL",
+] as const
+
+export const CLASS_LABELS: Record<string, string> = {
+  DEATHKNIGHT: "死亡骑士",
+  DEMONHUNTER: "恶魔猎手",
+  DRUID: "德鲁伊",
+  HUNTER: "猎人",
+  MAGE: "法师",
+  PALADIN: "圣骑士",
+  PRIEST: "牧师",
+  ROGUE: "潜行者",
+  SHAMAN: "萨满祭司",
+  WARLOCK: "术士",
+  WARRIOR: "战士",
+  NEUTRAL: "中立",
+}
+
+export const CLASS_SHORT: Record<string, string> = {
+  DEATHKNIGHT: "死",
+  DEMONHUNTER: "邪",
+  DRUID: "德",
+  HUNTER: "猎",
+  MAGE: "法",
+  PALADIN: "圣",
+  PRIEST: "牧",
+  ROGUE: "贼",
+  SHAMAN: "萨",
+  WARLOCK: "术",
+  WARRIOR: "战",
+  NEUTRAL: "中",
+}
+
+export const CLASS_COLORS: Record<string, string> = {
+  DEATHKNIGHT: "#3f8f86",
+  DEMONHUNTER: "#1f8a45",
+  DRUID: "#c47a32",
+  HUNTER: "#7f9a3a",
+  MAGE: "#6aa4d8",
+  PALADIN: "#e2c15a",
+  PRIEST: "#d7d3cb",
+  ROGUE: "#8a8378",
+  SHAMAN: "#3d7eb5",
+  WARLOCK: "#8d4db8",
+  WARRIOR: "#c45a48",
+  NEUTRAL: "#b9a27a",
+}
+
+export const DEFAULT_HEROES: Record<string, number> = {
+  WARRIOR: 7,
+  SHAMAN: 1066,
+  ROGUE: 930,
+  PALADIN: 671,
+  HUNTER: 31,
+  DRUID: 274,
+  WARLOCK: 893,
+  MAGE: 637,
+  PRIEST: 813,
+  DEMONHUNTER: 56550,
+  DEATHKNIGHT: 78065,
+}
+
+export const TYPE_LABELS: Record<string, string> = {
+  MINION: "随从",
+  SPELL: "法术",
+  WEAPON: "武器",
+  HERO: "英雄",
+  LOCATION: "地标",
+  HERO_POWER: "英雄技能",
+}
+
+export const RARITY_LABELS: Record<string, string> = {
+  FREE: "基本",
+  COMMON: "普通",
+  RARE: "稀有",
+  EPIC: "史诗",
+  LEGENDARY: "传说",
+}
+
+export const RARITY_COLORS: Record<string, string> = {
+  FREE: "#c8c2b6",
+  COMMON: "#e8e4dc",
+  RARE: "#4c8fe0",
+  EPIC: "#b05ad4",
+  LEGENDARY: "#f0a04b",
+}
+
+export const RACE_LABELS: Record<string, string> = {
+  BEAST: "野兽",
+  DEMON: "恶魔",
+  DRAGON: "龙",
+  ELEMENTAL: "元素",
+  MECHANICAL: "机械",
+  MURLOC: "鱼人",
+  NAGA: "纳迦",
+  PIRATE: "海盗",
+  QUILBOAR: "野猪人",
+  TOTEM: "图腾",
+  UNDEAD: "亡灵",
+  DRAENEI: "德莱尼",
+  ALL: "全部",
+}
+
+export const SCHOOL_LABELS: Record<string, string> = {
+  ARCANE: "奥术",
+  FIRE: "火焰",
+  FROST: "冰霜",
+  HOLY: "神圣",
+  NATURE: "自然",
+  SHADOW: "暗影",
+  FEL: "邪能",
+}
+
+export const MECHANIC_LABELS: Record<string, string> = {
+  BATTLECRY: "战吼",
+  DEATHRATTLE: "亡语",
+  TAUNT: "嘲讽",
+  DIVINE_SHIELD: "圣盾",
+  STEALTH: "潜行",
+  WINDFURY: "风怒",
+  CHARGE: "冲锋",
+  RUSH: "突袭",
+  LIFESTEAL: "吸血",
+  POISONOUS: "剧毒",
+  REBORN: "复生",
+  DISCOVER: "发现",
+  SECRET: "奥秘",
+  COMBO: "连击",
+  CHOOSE_ONE: "抉择",
+  OUTCAST: "流放",
+  OVERLOAD: "过载",
+  FREEZE: "冻结",
+  SILENCE: "沉默",
+  TRADEABLE: "可交易",
+  DREDGE: "探底",
+  INFUSE: "注能",
+  FORGE: "锻造",
+  EXCAVATE: "发掘",
+  MINIATURIZE: "微缩",
+  QUICKDRAW: "快枪",
+  TITAN: "泰坦",
+  COLOSSAL: "巨型",
+  MAGNETIC: "磁力",
+  ECHO: "回响",
+  CORRUPT: "腐蚀",
+  FRENZY: "暴怒",
+  SPELLBURST: "法术迸发",
+  HONORABLE_KILL: "荣誉消灭",
+  ELUSIVE: "扰魔",
+  SPELLPOWER: "法术伤害",
+  INSPIRE: "激励",
+  OVERKILL: "超杀",
+  TWINSPELL: "双生法术",
+  JADE_GOLEM: "青玉魔像",
+  QUEST: "任务",
+  SIDE_QUEST: "支线任务",
+  START_OF_GAME_KEYWORD: "对战开始时",
+  CANT_ATTACK: "无法攻击",
+  OVERHEAL: "过量治疗",
+  MANATHIRST: "法力渴求",
+  GIGANTIFY: "扩大",
+  STARSHIP_PIECE: "星舰组件",
+  ENRAGED: "激怒",
+  ADAPT: "进化",
+}
+
+export const MECHANIC_FILTERS = [
+  "BATTLECRY",
+  "DEATHRATTLE",
+  "TAUNT",
+  "DIVINE_SHIELD",
+  "STEALTH",
+  "WINDFURY",
+  "CHARGE",
+  "RUSH",
+  "LIFESTEAL",
+  "POISONOUS",
+  "REBORN",
+  "DISCOVER",
+  "SECRET",
+  "COMBO",
+  "CHOOSE_ONE",
+  "OUTCAST",
+  "OVERLOAD",
+  "SPELLPOWER",
+  "FREEZE",
+  "TRADEABLE",
+  "DREDGE",
+  "INFUSE",
+  "FORGE",
+  "EXCAVATE",
+  "QUICKDRAW",
+  "MINIATURIZE",
+  "TITAN",
+  "COLOSSAL",
+  "MAGNETIC",
+  "ECHO",
+  "CORRUPT",
+  "FRENZY",
+  "SPELLBURST",
+  "QUEST",
+  "START_OF_GAME_KEYWORD",
+]
+
+export const FORMAT_LABELS: Record<number, string> = {
+  1: "狂野",
+  2: "标准",
+  3: "经典",
+  4: "扭曲",
+}
+
+export const TOURIST_CLASSES: [string, string][] = [
+  ["死亡骑士", "DEATHKNIGHT"],
+  ["恶魔猎手", "DEMONHUNTER"],
+  ["萨满祭司", "SHAMAN"],
+  ["圣骑士", "PALADIN"],
+  ["潜行者", "ROGUE"],
+  ["德鲁伊", "DRUID"],
+  ["猎人", "HUNTER"],
+  ["法师", "MAGE"],
+  ["牧师", "PRIEST"],
+  ["术士", "WARLOCK"],
+  ["战士", "WARRIOR"],
+]
+
+export function setLabel(id: string): string {
+  return SET_LABELS[id] ?? id
+}
+
+export function classLabel(id: string): string {
+  return CLASS_LABELS[id] ?? (id || "中立")
+}
+
+export function typeLabel(id: string): string {
+  return TYPE_LABELS[id] ?? id
+}
+
+export function rarityLabel(id: string): string {
+  return RARITY_LABELS[id] ?? id
+}
+
+export function formatLabel(format: number): string {
+  return FORMAT_LABELS[format] ?? `模式 ${format}`
+}
