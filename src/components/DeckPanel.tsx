@@ -2,7 +2,7 @@ import { useEffect, useMemo, type CSSProperties } from "react"
 import { useCatalog } from "../data/catalog"
 import { CLASS_LABELS, CLASS_ORDER, DEFAULT_HEROES, RARITY_COLORS, formatLabel } from "../labels"
 import { encodeDeckCode } from "../lib/deckstring"
-import { fabledAttachments, groupDeckEntries } from "../lib/fabled"
+import { fabledAttachments, groupDeckEntries, isFabledAttachment } from "../lib/fabled"
 import { deckCardCount, deckSizeLimit, isBandManager, pruneDeck, runeTotals, uniqueCards, validateDeck } from "../lib/rules"
 import { useDecks } from "../state/decks"
 import { useLocale } from "../state/locale"
@@ -266,7 +266,7 @@ export function DeckPanel({
                       onClick={() => item.card && openCard(item.card.id)}
                     >
                       <span className="mana-gem">{item.card?.cost ?? "?"}</span>
-                      <span className="deck-name" style={rarityInk(item.card?.rarity)}>
+                      <span className="deck-name" style={rarityInk(item.card && isFabledAttachment(item.card) ? "LEGENDARY" : item.card?.rarity)}>
                         {item.card ? nameOf(item.card) : `#${item.entry.dbfId}`}
                       </span>
                     </button>
