@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type CSSProperties } from "react"
+import { useEffect, useMemo } from "react"
 import { useCatalog } from "../data/catalog"
 import { CLASS_LABELS, CLASS_ORDER, DEFAULT_HEROES, RARITY_COLORS, formatLabel } from "../labels"
 import { encodeDeckCode } from "../lib/deckstring"
@@ -15,9 +15,9 @@ function rarityInk(rarity?: string): { color: string; borderColor: string } {
   return { color, borderColor: color }
 }
 
-function tileStyle(id: string | undefined): CSSProperties | undefined {
-  if (!id) return undefined
-  return { ["--tile" as string]: `url("${cardTile(id)}")` }
+function DeckTile({ id }: { id?: string }) {
+  if (!id) return null
+  return <span className="deck-tile" style={{ backgroundImage: `url("${cardTile(id)}")` }} aria-hidden />
 }
 
 export function DeckPanel({
@@ -240,11 +240,12 @@ export function DeckPanel({
         {rows.map(({ entry, card, attachments }) => (
           <li key={entry.dbfId} className={attachments.length > 0 ? "has-fabled" : undefined}>
             <div className="deck-line">
-              <button type="button" className="deck-row" style={tileStyle(card?.id)} onClick={() => card && openCard(card.id)}>
+              <button type="button" className="deck-row" onClick={() => card && openCard(card.id)}>
                 <span className="mana-gem">{card?.cost ?? "?"}</span>
                 <span className="deck-name" style={rarityInk(card?.rarity)}>
                   {card ? nameOf(card) : `未知卡牌 #${entry.dbfId}`}
                 </span>
+                <DeckTile id={card?.id} />
               </button>
               <span className="qty">
                 <button type="button" onClick={() => removeEntry(entry.dbfId)} aria-label="减少一张">
@@ -261,13 +262,13 @@ export function DeckPanel({
                     <button
                       type="button"
                       className="deck-row"
-                      style={tileStyle(item.card?.id)}
                       onClick={() => item.card && openCard(item.card.id)}
                     >
                       <span className="mana-gem">{item.card?.cost ?? "?"}</span>
                       <span className="deck-name" style={rarityInk(item.card && isFabledAttachment(item.card) ? "LEGENDARY" : item.card?.rarity)}>
                         {item.card ? nameOf(item.card) : `#${item.entry.dbfId}`}
                       </span>
+                      <DeckTile id={item.card?.id} />
                     </button>
                   </li>
                 ))}
