@@ -12,6 +12,7 @@ export function defaultFilters(): Filters {
     set: "",
     mech: "",
     school: "",
+    race: "",
     scope: "all",
     showSkins: false,
     showRetired: false,
@@ -38,6 +39,7 @@ export function filterCards(
     if (filters.rarity && card.rarity !== filters.rarity) continue
     if (filters.mech && !card.mechanics.includes(filters.mech)) continue
     if (filters.school && card.spellSchool !== filters.school) continue
+    if (filters.race && !card.races.includes(filters.race)) continue
     if (filters.cost !== null) {
       if (card.cost === null) continue
       if (filters.cost >= 10) {

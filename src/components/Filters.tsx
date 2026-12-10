@@ -6,6 +6,7 @@ import {
   CLASS_SHORT,
   MECHANIC_FILTERS,
   MECHANIC_LABELS,
+  RACE_LABELS,
   RARITY_LABELS,
   SCHOOL_LABELS,
   SET_ORDER,
@@ -133,7 +134,17 @@ export function Filters({
 
       <label className="filter-block">
         <span>类型</span>
-        <select value={value.type} onChange={(event) => patch({ type: event.target.value })}>
+        <select
+          value={value.type}
+          onChange={(event) => {
+            const type = event.target.value
+            patch({
+              type,
+              school: type === "SPELL" ? value.school : "",
+              race: type === "MINION" ? value.race : "",
+            })
+          }}
+        >
           <option value="">全部类型</option>
           {TYPES.map((type) => (
             <option key={type} value={type}>
@@ -188,17 +199,33 @@ export function Filters({
         </select>
       </label>
 
-      <label className="filter-block">
-        <span>法术派系</span>
-        <select value={value.school} onChange={(event) => patch({ school: event.target.value })}>
-          <option value="">全部派系</option>
-          {Object.entries(SCHOOL_LABELS).map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
+      {value.type === "SPELL" && (
+        <label className="filter-block">
+          <span>法术派系</span>
+          <select value={value.school} onChange={(event) => patch({ school: event.target.value })}>
+            <option value="">全部派系</option>
+            {Object.entries(SCHOOL_LABELS).map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {value.type === "MINION" && (
+        <label className="filter-block">
+          <span>随从类型</span>
+          <select value={value.race} onChange={(event) => patch({ race: event.target.value })}>
+            <option value="">全部随从类型</option>
+            {Object.entries(RACE_LABELS).map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <div className="checks">
         <label className="check">
@@ -222,7 +249,7 @@ export function Filters({
           衍生物
         </label>
       </div>
-      <button type="button" className="btn ghost" onClick={() => onChange({ ...value, q: "", cls: "", cost: null, type: "", rarity: "", set: "", mech: "", school: "", scope: "all" })}>
+      <button type="button" className="btn ghost" onClick={() => onChange({ ...value, q: "", cls: "", cost: null, type: "", rarity: "", set: "", mech: "", school: "", race: "", scope: "all" })}>
         清空筛选
       </button>
     </aside>

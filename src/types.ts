@@ -72,6 +72,7 @@ export type Filters = {
   set: string
   mech: string
   school: string
+  race: string
   scope: "all" | "standard"
   showSkins: boolean
   showRetired: boolean
