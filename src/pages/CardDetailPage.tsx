@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom"
 import { CardArt } from "../components/CardArt"
 import { RichText } from "../components/RichText"
 import { useCatalog } from "../data/catalog"
-import { heroPowerOf, relatedOf, reprintsOf } from "../data/model"
+import { heroPowerOf, relatedOf, reprintsOf, tokensOf } from "../data/model"
 import {
   CLASS_COLORS,
   RARITY_COLORS,
@@ -43,7 +43,9 @@ export function CardDetailArticle({
   if (!index) return null
   if (!card) return <p className="empty">没有这张卡牌。</p>
 
-  const related = relatedOf(index, card)
+  const tokens = tokensOf(index, card)
+  const tokenIds = new Set(tokens.map((token) => token.id))
+  const related = relatedOf(index, card).filter((other) => !tokenIds.has(other.id))
   const reprints = reprintsOf(index, card)
   const heroPower = heroPowerOf(index, card)
   const reward = card.questReward ? index.byId.get(card.questReward) : undefined
@@ -105,6 +107,7 @@ export function CardDetailArticle({
           </div>
           {heroPower && <Related title="英雄技能" cards={[heroPower]} onOpen={onOpenCard} />}
           {reward && <Related title="任务奖励" cards={[reward]} onOpen={onOpenCard} />}
+          {tokens.length > 0 && <Related title="衍生卡" cards={tokens} onOpen={onOpenCard} />}
           {related.length > 0 && <Related title="相关卡牌" cards={related} onOpen={onOpenCard} />}
           {reprints.length > 0 && <Related title="其他版本" cards={reprints} onOpen={onOpenCard} />}
         </div>

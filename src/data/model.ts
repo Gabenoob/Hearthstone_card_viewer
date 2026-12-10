@@ -52,9 +52,19 @@ export type CatalogIndex = {
   related: Map<string, string[]>
 }
 
+const REPRINT_PREFIXES = ["CORE_", "VAN_"]
+
 function parentId(id: string): string | null {
   const match = /^(.+_\d+)[a-z]\w*$/.exec(id)
   return match ? match[1] : null
+}
+
+function familyIds(id: string): string[] {
+  const ids = [id]
+  for (const prefix of REPRINT_PREFIXES) {
+    if (id.startsWith(prefix)) ids.push(id.slice(prefix.length))
+  }
+  return ids
 }
 
 export function wireToCard(wire: WireCard): Card {
@@ -126,10 +136,17 @@ export function buildIndex(file: WireFile): CatalogIndex {
     if (card.set === "HERO_SKINS") continue
     const parent = parentId(card.id)
     if (!parent) continue
-    const base = byId.get(parent)
-    if (!base || base.set === "HERO_SKINS") continue
-    link(base.id, card.id)
-    link(card.id, base.id)
+    const seen = new Set<string>()
+    for (const baseId of familyIds(parent)) {
+      for (const id of [baseId, ...REPRINT_PREFIXES.map((prefix) => prefix + baseId)]) {
+        if (seen.has(id)) continue
+        seen.add(id)
+        const base = byId.get(id)
+        if (!base || base.set === "HERO_SKINS" || base.id === card.id) continue
+        link(base.id, card.id)
+        link(card.id, base.id)
+      }
+    }
   }
 
   return {
@@ -152,6 +169,24 @@ export function relatedOf(index: CatalogIndex, card: Card): Card[] {
     if (other && other.type !== "HERO_POWER") cards.push(other)
   }
   return cards
+}
+
+export function tokensOf(index: CatalogIndex, card: Card): Card[] {
+  const tokens = relatedOf(index, card).filter((other) => !other.collectible && other.type !== "ENCHANTMENT")
+  const ranked = [...tokens].sort((a, b) => {
+    const own = Number(!a.id.startsWith(card.id)) - Number(!b.id.startsWith(card.id))
+    return own || a.id.localeCompare(b.id)
+  })
+  const seen = new Set<string>()
+  const unique: Card[] = []
+  for (const token of ranked) {
+    const key = [token.name, token.type, token.cost, token.attack, token.health, token.text].join("\u0000")
+    if (seen.has(key)) continue
+    seen.add(key)
+    unique.push(token)
+  }
+  unique.sort((a, b) => (a.cost ?? 99) - (b.cost ?? 99) || a.name.localeCompare(b.name, "zh-CN") || a.id.localeCompare(b.id))
+  return unique
 }
 
 export function heroPowerOf(index: CatalogIndex, card: Card): Card | null {
