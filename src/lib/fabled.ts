@@ -105,6 +105,26 @@ export function groupDeckEntries(entries: DeckEntry[], cards: Iterable<Card>): D
     }))
 }
 
+/** Copies that occupy a deck slot. Attached cards nested under a Fabled main do not. */
+export function countedCopies(entries: DeckEntry[], cards: Iterable<Card>): number {
+  const list = [...cards]
+  const byDbf = new Map<number, Card>()
+  for (const card of list) byDbf.set(card.dbfId, card)
+  const mains = new Set<string>()
+  for (const entry of entries) {
+    const card = byDbf.get(entry.dbfId)
+    if (card && entry.count > 0 && isFabledMain(card)) mains.add(card.id)
+  }
+  let total = 0
+  for (const entry of entries) {
+    const card = byDbf.get(entry.dbfId)
+    const owner = card ? fabledOwnerId(card.id) : null
+    if (owner && mains.has(owner)) continue
+    total += entry.count
+  }
+  return total
+}
+
 export function packageAddition(card: Card, entries: DeckEntry[], cards: Iterable<Card>): Card[] {
   if (!isFabledMain(card)) return [card]
   const have = new Set(entries.filter((entry) => entry.count > 0).map((entry) => entry.dbfId))

@@ -308,14 +308,14 @@ const KEYWORDS: Record<string, KeywordCopy> = {
   FABLED: {
     zh: "奇闻",
     en: "Fabled",
-    textZh: "把这张主牌加入套牌时，会自动带上 2 张专属附属牌。在游戏的套牌张数里，这三张都要占位置。",
-    textEn: "Adding this also adds 2 unique cards. All three take a slot in the deck.",
+    textZh: "把这张主牌加入套牌时，会自动带上 2 张专属附属牌。整组只占 1 张套牌张数。",
+    textEn: "Adding this also adds 2 unique cards. The whole package counts as 1 card.",
   },
   FABLED_PLUS: {
     zh: "奇闻+",
     en: "Fabled+",
-    textZh: "把这张主牌加入套牌时，会自动带上其余拉法姆。整组占 10 张，套牌上限变为 40。",
-    textEn: "Adding this also adds the other Rafaams. The package takes 10 slots and your deck size becomes 40.",
+    textZh: "把这张主牌加入套牌时，会自动带上其余拉法姆。整组只占 1 张，套牌上限变为 40。",
+    textEn: "Adding this also adds the other Rafaams. The whole package counts as 1 card, and your deck size becomes 40.",
   },
 }
 

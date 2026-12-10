@@ -1,6 +1,6 @@
 import { STANDARD_SET_IDS, TOURIST_CLASSES, setLabel } from "../labels"
 import type { AddCheck, Card, DeckEntry, SavedDeck } from "../types"
-import { fabledAttachments, isFabledAttachment, isFabledMain, packageAddition } from "./fabled"
+import { countedCopies, fabledAttachments, isFabledAttachment, isFabledMain, packageAddition } from "./fabled"
 import { primaryText } from "./text"
 
 export type CardLookup = {
@@ -204,17 +204,11 @@ export function canAdd(
     }
   }
 
-  const slots = 1 + incoming.length
   if (!options.ignoreSize) {
     const expanded = resolveEntries(deck.cards, lookup)
     const limit = deckSizeLimit([...expanded, card, ...incoming])
-    const size = deck.cards.reduce((sum, entry) => sum + entry.count, 0)
-    if (size + slots > limit) {
-      return {
-        ok: false,
-        reason: slots > 1 ? `这组奇闻要占 ${slots} 张，套牌只剩 ${Math.max(0, limit - size)} 个空位` : `套牌已满（${limit} 张）`,
-      }
-    }
+    const size = countedCopies(deck.cards, lookup.byDbf.values())
+    if (size + 1 > limit) return { ok: false, reason: `套牌已满（${limit} 张）` }
   }
 
   const after = [...present, card, ...incoming]
@@ -257,8 +251,9 @@ export type DeckIssue = {
   message: string
 }
 
-export function deckCardCount(deck: SavedDeck): number {
-  return deck.cards.reduce((sum, entry) => sum + entry.count, 0)
+export function deckCardCount(deck: Pick<SavedDeck, "cards">, cards?: Iterable<Card>): number {
+  if (!cards) return deck.cards.reduce((sum, entry) => sum + entry.count, 0)
+  return countedCopies(deck.cards, cards)
 }
 
 export function validateDeck(deck: SavedDeck, lookup: CardLookup): DeckIssue[] {
@@ -266,7 +261,7 @@ export function validateDeck(deck: SavedDeck, lookup: CardLookup): DeckIssue[] {
   const present = uniqueCards(deck.cards, lookup)
   const expanded = resolveEntries(deck.cards, lookup)
   const limit = deckSizeLimit(expanded)
-  const size = deckCardCount(deck)
+  const size = deckCardCount(deck, lookup.byDbf.values())
   if (size > limit) issues.push({ level: "error", message: `套牌有 ${size} 张牌，上限是 ${limit} 张` })
 
   if (!deck.heroClass) issues.push({ level: "error", message: "还没有选择职业" })

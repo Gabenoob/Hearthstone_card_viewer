@@ -5,7 +5,7 @@ import { useCatalog } from "../data/catalog"
 import { decodeDeckCode } from "../lib/deckstring"
 import { defaultFilters } from "../lib/search"
 import { packageAddition } from "../lib/fabled"
-import { canAdd, canAddSideboard, isBandManager, listable, uniqueCards } from "../lib/rules"
+import { canAdd, canAddSideboard, deckCardCount, isBandManager, listable, uniqueCards } from "../lib/rules"
 import type { Card, Filters } from "../types"
 import { useDecks } from "../state/decks"
 import { useToast } from "../state/toast"
@@ -81,7 +81,7 @@ export function DeckPage() {
         sideboards: decoded.sideboards,
       })
       setCodeDirty(false)
-      const count = decoded.cards.reduce((sum, entry) => sum + entry.count, 0)
+      const count = deckCardCount({ cards: decoded.cards }, index.cards)
       const missing = decoded.cards.filter((entry) => !index.byDbf.has(entry.dbfId)).length
       toast(missing ? `已载入 ${count} 张牌，其中 ${missing} 张不在图鉴里` : `已载入 ${count} 张牌`)
       if (decoded.heroes.length > 1) toast("代码里有多位英雄，已使用第一位")

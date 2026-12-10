@@ -31,7 +31,7 @@ export function Shell() {
         </nav>
         <div className="top-actions">
           <NavLink to="/deck" className="deck-chip">
-            {classLabel(active.heroClass)} · {deckCardCount(active)}/{limit}
+            {classLabel(active.heroClass)} · {deckCardCount(active, index?.cards)}/{limit}
           </NavLink>
           <div className="seg lang" role="group" aria-label="卡牌语言">
             <button type="button" className={locale === "zh" ? "active" : ""} onClick={() => setLocale("zh")}>

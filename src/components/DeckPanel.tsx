@@ -50,7 +50,7 @@ export function DeckPanel({
   const issues = useMemo(() => (index ? validateDeck(active, index) : []), [active, index])
   const present = index ? uniqueCards(active.cards, index) : []
   const limit = deckSizeLimit(present)
-  const size = deckCardCount(active)
+  const size = deckCardCount(active, index?.cards)
   const errors = issues.filter((issue) => issue.level === "error")
   const ready = errors.length === 0 && size === limit && size > 0
   const hero = active.heroDbfId ? index?.byDbf.get(active.heroDbfId) : undefined
