@@ -76,7 +76,6 @@ export type Filters = {
   race: string
   scope: "all" | "standard"
   showRetired: boolean
-  showClassic: boolean
   showTokens: boolean
 }
 
