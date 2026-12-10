@@ -14,7 +14,7 @@ type DeckContextValue = {
   rename: (name: string) => void
   renameDeck: (id: string, name: string) => void
   setClass: (heroClass: string) => void
-  chooseClass: (heroClass: string) => void
+  chooseClass: (heroClass: string, format?: number) => void
   saveActive: () => void
   setFormat: (format: number) => void
   addCopy: (dbfId: number) => void
@@ -149,12 +149,13 @@ export function DeckProvider({ children }: { children: ReactNode }) {
           heroDbfId: DEFAULT_HEROES[heroClass] ?? deck.heroDbfId,
           classChosen: true,
         })),
-      chooseClass: (heroClass) =>
+      chooseClass: (heroClass, format) =>
         patch((deck) => ({
           ...deck,
           heroClass,
           heroDbfId: DEFAULT_HEROES[heroClass] ?? null,
           classChosen: true,
+          format: format === 1 || format === 2 ? format : deck.format,
         })),
       saveActive: () => {
         patch((deck) => ({ ...deck, saved: true }))

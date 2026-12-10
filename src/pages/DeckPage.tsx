@@ -5,7 +5,7 @@ import { useCatalog } from "../data/catalog"
 import { decodeDeckCode } from "../lib/deckstring"
 import { packageAddition } from "../lib/fabled"
 import { defaultFilters } from "../lib/search"
-import { canAdd, canAddSideboard, deckCardCount, deckSizeLimit, inDeckBuilderPool, isBandManager, uniqueCards } from "../lib/rules"
+import { canAdd, canAddSideboard, deckCardCount, deckSizeLimit, inDeckBuilderPool, isBandManager, matchesClassFilter, uniqueCards } from "../lib/rules"
 import { CLASS_COLORS, CLASS_LABELS, CLASS_ORDER, classLabel, formatLabel } from "../labels"
 import type { Card, Filters } from "../types"
 import { useDecks } from "../state/decks"
@@ -21,6 +21,8 @@ export function DeckPage() {
   const { decks, active, select, createDeck, deleteActive, deleteDeck, chooseClass, saveActive, renameDeck, addCards, addSide, applyImport } =
     useDecks()
   const [stage, setStage] = useState<Stage>("library")
+  const [formatChoice, setFormatChoice] = useState<1 | 2>(2)
+  const [cardPool, setCardPool] = useState<"class" | "neutral">("class")
   const [filters, setFilters] = useState<Filters>(memory)
   const [addTarget, setAddTarget] = useState<"deck" | "side">("deck")
   const [code, setCode] = useState("")
@@ -39,9 +41,11 @@ export function DeckPage() {
   const predicate = useCallback(
     (card: Card) => {
       if (!index) return false
+      const neutral = matchesClassFilter(card, "NEUTRAL")
+      if (cardPool === "neutral" ? !neutral : neutral) return false
       return inDeckBuilderPool(card, active, uniqueCards(active.cards, index))
     },
-    [index, active],
+    [index, active, cardPool],
   )
 
   const activate = (card: Card) => {
@@ -107,7 +111,7 @@ export function DeckPage() {
       <div className="page">
         <header className="page-intro">
           <h1>套牌构筑</h1>
-          <p>先打开一套已保存的牌，或新建一套。新建时会先选择职业。</p>
+          <p>先打开一套已保存的牌，或新建一套。新建时先定标准或狂野，再选职业。</p>
         </header>
         <div className="library">
           <button
@@ -119,7 +123,7 @@ export function DeckPage() {
             }}
           >
             <strong>新建套牌</strong>
-            <span>选择职业后开始构筑</span>
+            <span>选择模式和职业后开始构筑</span>
           </button>
           {listed.map((deck) => {
             const present = index ? uniqueCards(deck.cards, index) : []
@@ -138,6 +142,7 @@ export function DeckPage() {
                     className="btn primary"
                     onClick={() => {
                       select(deck.id)
+                      setCardPool("class")
                       setStage("build")
                     }}
                   >
@@ -160,11 +165,19 @@ export function DeckPage() {
       <div className="page">
         <header className="page-intro">
           <h1>选择职业</h1>
-          <p>选好之后，牌池只保留这个职业、它能带的游客牌，以及中立牌。</p>
+          <p>先定标准或狂野，再点职业。构筑时可以在职业牌和中立牌之间切换。</p>
           <button type="button" className="btn ghost" onClick={backToLibrary}>
             返回套牌列表
           </button>
         </header>
+        <div className="seg class-format" role="group" aria-label="游戏模式">
+          <button type="button" className={formatChoice === 2 ? "active" : ""} onClick={() => setFormatChoice(2)}>
+            标准
+          </button>
+          <button type="button" className={formatChoice === 1 ? "active" : ""} onClick={() => setFormatChoice(1)}>
+            狂野
+          </button>
+        </div>
         <div className="class-picker">
           {CLASS_ORDER.filter((cls) => cls !== "NEUTRAL").map((cls) => (
             <button
@@ -173,7 +186,9 @@ export function DeckPage() {
               className="class-pick"
               style={{ ["--chip" as string]: CLASS_COLORS[cls] }}
               onClick={() => {
-                chooseClass(cls)
+                chooseClass(cls, formatChoice)
+                setCardPool("class")
+                setFilters((current) => ({ ...current, scope: formatChoice === 2 ? "standard" : "all" }))
                 setStage("build")
               }}
             >
@@ -190,12 +205,21 @@ export function DeckPage() {
     <div className="page">
       <header className="page-intro">
         <h1>套牌构筑 · {classLabel(active.heroClass)}</h1>
+        <div className="seg pool-switch" role="group" aria-label="牌池">
+          <button type="button" className={cardPool === "class" ? "active" : ""} onClick={() => setCardPool("class")}>
+            {classLabel(active.heroClass)}牌
+          </button>
+          <button type="button" className={cardPool === "neutral" ? "active" : ""} onClick={() => setCardPool("neutral")}>
+            中立牌
+          </button>
+        </div>
         <p>
-          现在只显示{classLabel(active.heroClass)}、中立，以及这套牌能带的游客牌。胜地历险记已转入狂野：把模式改成狂野后，才能看到本职业的游客。放进一位游客后，才会出现对方职业在胜地历险记里的牌，而且不能再带第二位游客。
+          胜地历险记已转入狂野：模式为狂野时才能看到本职业的游客。放进一位游客后，职业牌里会出现对方职业在胜地历险记里的牌，而且不能再带第二位游客。
         </p>
       </header>
       <div className="deck-layout">
         <CardBrowser
+          key={`${cardPool}-${active.format}`}
           filters={filters}
           onFilters={setFilters}
           onActivate={activate}

@@ -268,6 +268,7 @@ footer { padding: 18px 22px 28px; color: var(--muted); font-size: 0.85rem; text-
 .library-card.new { border-style: dashed; cursor: pointer; min-height: 140px; justify-content: center; }
 .library-card p { margin: 0; color: var(--muted); }
 .library-card em { color: var(--warn); font-style: normal; }
+.class-format, .pool-switch { margin: 0 0 16px; }
 .class-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
 .class-pick {
   display: flex;
