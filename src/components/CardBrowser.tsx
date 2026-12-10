@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react"
-import { useNavigate } from "react-router-dom"
 import { filterCards } from "../lib/search"
 import type { Card, Filters } from "../types"
 import { useCatalog } from "../data/catalog"
 import { useDecks } from "../state/decks"
 import { useLocale } from "../state/locale"
+import { useCardDetail } from "./CardDetailDialog"
 import { CardArt } from "./CardArt"
 import { Filters as FilterPanel } from "./Filters"
 
@@ -14,6 +14,7 @@ export function CardBrowser({
   onActivate,
   predicate,
   emphasis = false,
+  hideClass = false,
   pageSizeDefault = 24,
 }: {
   filters: Filters
@@ -21,12 +22,13 @@ export function CardBrowser({
   onActivate?: (card: Card) => void
   predicate?: (card: Card) => boolean
   emphasis?: boolean
+  hideClass?: boolean
   pageSizeDefault?: number
 }) {
   const { index } = useCatalog()
   const { locale } = useLocale()
   const { active } = useDecks()
-  const navigate = useNavigate()
+  const { openCard } = useCardDetail()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(pageSizeDefault)
   const results = useMemo(
@@ -44,11 +46,9 @@ export function CardBrowser({
     return map
   }, [active.cards])
 
-  const open = (card: Card) => navigate(`/card/${encodeURIComponent(card.id)}`)
-
   return (
     <div className="layout">
-      <FilterPanel value={filters} onChange={onFilters} emphasis={emphasis} />
+      <FilterPanel value={filters} onChange={onFilters} emphasis={emphasis} hideClass={hideClass} />
       <section className="table">
         <div className="toolbar">
           <strong>共 {results.length.toLocaleString("zh-CN")} 张</strong>
@@ -72,13 +72,20 @@ export function CardBrowser({
               const count = counts.get(card.dbfId) ?? 0
               return (
                 <div className="card-tile" key={card.id}>
-                  <button type="button" className="tile-main" onClick={() => (onActivate ? onActivate(card) : open(card))}>
+                  <button type="button" className="tile-main" onClick={() => openCard(card.id)}>
                     <CardArt card={card} size={256} />
                     {count > 0 && <span className="count-badge">{count}</span>}
                   </button>
                   {onActivate && (
-                    <button type="button" className="tile-detail" onClick={() => open(card)}>
-                      详情
+                    <button
+                      type="button"
+                      className="tile-add"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        onActivate(card)
+                      }}
+                    >
+                      加入
                     </button>
                   )}
                 </div>

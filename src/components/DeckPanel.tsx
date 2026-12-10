@@ -1,13 +1,13 @@
 import { useEffect, useMemo } from "react"
-import { useNavigate } from "react-router-dom"
 import { useCatalog } from "../data/catalog"
-import { CLASS_COLORS, CLASS_LABELS, CLASS_ORDER, DEFAULT_HEROES, classLabel, formatLabel } from "../labels"
+import { CLASS_COLORS, CLASS_LABELS, CLASS_ORDER, DEFAULT_HEROES, formatLabel } from "../labels"
 import { encodeDeckCode } from "../lib/deckstring"
 import { fabledAttachments, groupDeckEntries } from "../lib/fabled"
 import { deckCardCount, deckSizeLimit, isBandManager, pruneDeck, runeTotals, uniqueCards, validateDeck } from "../lib/rules"
 import { useDecks } from "../state/decks"
 import { useLocale } from "../state/locale"
 import { useToast } from "../state/toast"
+import { useCardDetail } from "./CardDetailDialog"
 import { CardArt } from "./CardArt"
 
 export function DeckPanel({
@@ -18,6 +18,8 @@ export function DeckPanel({
   codeDirty,
   onCodeDirty,
   onImport,
+  onSave,
+  onBack,
 }: {
   addTarget: "deck" | "side"
   onAddTarget: (target: "deck" | "side") => void
@@ -26,17 +28,15 @@ export function DeckPanel({
   codeDirty: boolean
   onCodeDirty: (dirty: boolean) => void
   onImport: () => void
+  onSave: () => void
+  onBack: () => void
 }) {
   const { index } = useCatalog()
   const { nameOf } = useLocale()
-  const navigate = useNavigate()
+  const { openCard } = useCardDetail()
   const toast = useToast()
   const {
-    decks,
     active,
-    select,
-    createDeck,
-    deleteActive,
     rename,
     setClass,
     setFormat,
@@ -120,7 +120,7 @@ export function DeckPanel({
     <aside className="deck-panel">
       <div className="deck-head">
         {hero && (
-          <button type="button" className="hero-portrait" onClick={() => navigate(`/card/${encodeURIComponent(hero.id)}`)}>
+          <button type="button" className="hero-portrait" onClick={() => openCard(hero.id)}>
             <CardArt card={hero} size={256} />
           </button>
         )}
@@ -128,6 +128,15 @@ export function DeckPanel({
           <input aria-label="套牌名称" value={active.name} onChange={(event) => rename(event.target.value)} />
           <p className="hero-line">{hero ? nameOf(hero) : "选择一位英雄"}</p>
         </div>
+      </div>
+      <div className="deck-actions">
+        <button type="button" className="btn primary" onClick={onSave}>
+          保存
+        </button>
+        <button type="button" className="btn ghost" onClick={onBack}>
+          套牌列表
+        </button>
+        <span className="hint">{active.saved ? "已保存，可从列表再次打开" : "尚未保存"}</span>
       </div>
 
       <div className="deck-controls">
@@ -216,7 +225,7 @@ export function DeckPanel({
         {rows.map(({ entry, card, attachments }) => (
           <li key={entry.dbfId} className={attachments.length > 0 ? "has-fabled" : undefined}>
             <div className="deck-line">
-              <button type="button" className="deck-row" onClick={() => card && navigate(`/card/${encodeURIComponent(card.id)}`)}>
+              <button type="button" className="deck-row" onClick={() => card && openCard(card.id)}>
                 <span className="mana-gem">{card?.cost ?? "?"}</span>
                 <span className="deck-name" style={{ borderColor: CLASS_COLORS[card?.cardClass || "NEUTRAL"] }}>
                   {card ? nameOf(card) : `未知卡牌 #${entry.dbfId}`}
@@ -237,7 +246,7 @@ export function DeckPanel({
                     <button
                       type="button"
                       className="deck-row"
-                      onClick={() => item.card && navigate(`/card/${encodeURIComponent(item.card.id)}`)}
+                      onClick={() => item.card && openCard(item.card.id)}
                     >
                       <span className="mana-gem">{item.card?.cost ?? "?"}</span>
                       <span className="deck-name">{item.card ? nameOf(item.card) : `#${item.entry.dbfId}`}</span>
@@ -307,24 +316,6 @@ export function DeckPanel({
         )}
       </div>
 
-      <div className="saved-decks">
-        <label>
-          已保存
-          <select value={active.id} onChange={(event) => select(event.target.value)}>
-            {decks.map((deck) => (
-              <option key={deck.id} value={deck.id}>
-                {deck.name} · {classLabel(deck.heroClass)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="button" className="btn ghost" onClick={createDeck}>
-          新建
-        </button>
-        <button type="button" className="btn ghost" onClick={deleteActive}>
-          删除
-        </button>
-      </div>
     </aside>
   )
 }

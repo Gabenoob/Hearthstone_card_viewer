@@ -20,6 +20,8 @@ function deck(partial: Partial<SavedDeck> = {}): SavedDeck {
     format: 2,
     cards: [],
     sideboards: [],
+    classChosen: true,
+    saved: true,
     updatedAt: 0,
     ...partial,
   }

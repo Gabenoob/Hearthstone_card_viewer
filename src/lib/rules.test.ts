@@ -46,6 +46,8 @@ function deck(partial: Partial<SavedDeck> = {}): SavedDeck {
     format: 2,
     cards: [],
     sideboards: [],
+    classChosen: true,
+    saved: true,
     updatedAt: 0,
     ...partial,
   }
@@ -191,8 +193,20 @@ describe("deck rules", () => {
     expect(canAdd(naxx, deck(), index).reason).toMatch(/标准/)
     expect(canAdd(naxx, deck({ format: 1 }), index).ok).toBe(true)
     expect(canAdd(paladin, deck(), index).ok).toBe(false)
-    const withTourist = deck({ cards: [{ dbfId: tourist.dbfId, count: 1 }] })
-    expect(canAdd(paladin, withTourist, index).ok).toBe(true)
+    const beachLight = card({
+      id: "VAC_PIP",
+      dbfId: 42401,
+      name: "海上船歌",
+      cardClass: "PALADIN",
+      set: "ISLAND_VACATION",
+      type: "SPELL",
+      cost: 1,
+    })
+    const withTouristCards = lookup([...cards, beachLight])
+    const withTourist = deck({ format: 1, cards: [{ dbfId: tourist.dbfId, count: 1 }] })
+    expect(canAdd(paladin, withTourist, withTouristCards).ok).toBe(false)
+    expect(canAdd(beachLight, deck({ format: 1 }), withTouristCards).ok).toBe(false)
+    expect(canAdd(beachLight, withTourist, withTouristCards).ok).toBe(true)
   })
 
   it("raises the deck size for Renathal and Rafaam", () => {

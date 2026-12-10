@@ -10,8 +10,12 @@ type DeckContextValue = {
   select: (id: string) => void
   createDeck: () => void
   deleteActive: () => void
+  deleteDeck: (id: string) => void
   rename: (name: string) => void
+  renameDeck: (id: string, name: string) => void
   setClass: (heroClass: string) => void
+  chooseClass: (heroClass: string) => void
+  saveActive: () => void
   setFormat: (format: number) => void
   addCopy: (dbfId: number) => void
   addCards: (dbfIds: number[]) => void
@@ -35,6 +39,8 @@ function blankDeck(heroClass = "MAGE"): SavedDeck {
     format: 2,
     cards: [],
     sideboards: [],
+    classChosen: false,
+    saved: false,
     updatedAt: Date.now(),
   }
 }
@@ -49,6 +55,8 @@ function normalize(deck: Partial<SavedDeck>): SavedDeck {
     format: deck.format || 2,
     cards: Array.isArray(deck.cards) ? deck.cards.filter((entry) => entry.count > 0) : [],
     sideboards: Array.isArray(deck.sideboards) ? deck.sideboards.filter((entry) => entry.count > 0) : [],
+    classChosen: typeof deck.classChosen === "boolean" ? deck.classChosen : (deck.cards?.length ?? 0) > 0,
+    saved: typeof deck.saved === "boolean" ? deck.saved : (deck.cards?.length ?? 0) > 0,
     updatedAt: deck.updatedAt || Date.now(),
   }
 }
@@ -119,12 +127,38 @@ export function DeckProvider({ children }: { children: ReactNode }) {
         })
       },
       rename: (name) => patch((deck) => ({ ...deck, name: name.slice(0, 40) })),
+      renameDeck: (id, name) =>
+        setDecks((current) =>
+          current.map((deck) => (deck.id === id ? { ...deck, name: name.slice(0, 40), updatedAt: Date.now() } : deck)),
+        ),
+      deleteDeck: (id) => {
+        const next = decks.filter((deck) => deck.id !== id)
+        if (next.length === 0) {
+          const deck = blankDeck()
+          setDecks([deck])
+          setActiveId(deck.id)
+          return
+        }
+        setDecks(next)
+        if (!next.some((deck) => deck.id === activeId)) setActiveId(next[0].id)
+      },
       setClass: (heroClass) =>
         patch((deck) => ({
           ...deck,
           heroClass,
           heroDbfId: DEFAULT_HEROES[heroClass] ?? deck.heroDbfId,
+          classChosen: true,
         })),
+      chooseClass: (heroClass) =>
+        patch((deck) => ({
+          ...deck,
+          heroClass,
+          heroDbfId: DEFAULT_HEROES[heroClass] ?? null,
+          classChosen: true,
+        })),
+      saveActive: () => {
+        patch((deck) => ({ ...deck, saved: true }))
+      },
       setFormat: (format) => patch((deck) => ({ ...deck, format })),
       addCopy: (dbfId) => changeMain(dbfId, 1),
       addCards: (dbfIds) =>
@@ -165,6 +199,8 @@ export function DeckProvider({ children }: { children: ReactNode }) {
         patch((deck) => ({
           ...deck,
           ...next,
+          classChosen: true,
+          saved: true,
           name: deck.name === "未命名套牌" ? "导入的套牌" : deck.name,
         })),
     }

@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
+import { CardDetailProvider } from "./components/CardDetailDialog"
 import { Shell } from "./components/Shell"
 import { CatalogProvider } from "./data/catalog"
 import { BrowsePage } from "./pages/BrowsePage"
@@ -15,6 +16,7 @@ export function App() {
         <ToastProvider>
           <CatalogProvider>
             <DeckProvider>
+              <CardDetailProvider>
               <Routes>
                 <Route element={<Shell />}>
                   <Route path="/" element={<Navigate to="/browse" replace />} />
@@ -25,6 +27,7 @@ export function App() {
                   <Route path="*" element={<Navigate to="/browse" replace />} />
                 </Route>
               </Routes>
+              </CardDetailProvider>
             </DeckProvider>
           </CatalogProvider>
         </ToastProvider>

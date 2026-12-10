@@ -3,21 +3,25 @@ import { CardBrowser } from "../components/CardBrowser"
 import { DeckPanel } from "../components/DeckPanel"
 import { useCatalog } from "../data/catalog"
 import { decodeDeckCode } from "../lib/deckstring"
-import { defaultFilters } from "../lib/search"
 import { packageAddition } from "../lib/fabled"
-import { canAdd, canAddSideboard, deckCardCount, isBandManager, listable, uniqueCards } from "../lib/rules"
+import { defaultFilters } from "../lib/search"
+import { canAdd, canAddSideboard, deckCardCount, deckSizeLimit, inDeckBuilderPool, isBandManager, uniqueCards } from "../lib/rules"
+import { CLASS_COLORS, CLASS_LABELS, CLASS_ORDER, classLabel, formatLabel } from "../labels"
 import type { Card, Filters } from "../types"
 import { useDecks } from "../state/decks"
 import { useToast } from "../state/toast"
 
-let memory = defaultFilters()
+let memory = { ...defaultFilters(), cls: "" }
+
+type Stage = "library" | "class" | "build"
 
 export function DeckPage() {
   const { index } = useCatalog()
   const toast = useToast()
-  const { active, addCards, addSide, applyImport } = useDecks()
+  const { decks, active, select, createDeck, deleteActive, deleteDeck, chooseClass, saveActive, renameDeck, addCards, addSide, applyImport } =
+    useDecks()
+  const [stage, setStage] = useState<Stage>("library")
   const [filters, setFilters] = useState<Filters>(memory)
-  const [onlyLegal, setOnlyLegal] = useState(true)
   const [addTarget, setAddTarget] = useState<"deck" | "side">("deck")
   const [code, setCode] = useState("")
   const [codeDirty, setCodeDirty] = useState(false)
@@ -34,10 +38,10 @@ export function DeckPage() {
 
   const predicate = useCallback(
     (card: Card) => {
-      if (!onlyLegal || !index) return card.collectible
-      return listable(card, active, index)
+      if (!index) return false
+      return inDeckBuilderPool(card, active, uniqueCards(active.cards, index))
     },
-    [onlyLegal, index, active],
+    [index, active],
   )
 
   const activate = (card: Card) => {
@@ -91,18 +95,114 @@ export function DeckPage() {
     }
   }
 
+  const backToLibrary = () => {
+    if (!active.saved && active.cards.length === 0) deleteActive()
+    setStage("library")
+  }
+
+  const listed = decks.filter((deck) => deck.saved || deck.cards.length > 0)
+
+  if (stage === "library") {
+    return (
+      <div className="page">
+        <header className="page-intro">
+          <h1>套牌构筑</h1>
+          <p>先打开一套已保存的牌，或新建一套。新建时会先选择职业。</p>
+        </header>
+        <div className="library">
+          <button
+            type="button"
+            className="library-card new"
+            onClick={() => {
+              createDeck()
+              setStage("class")
+            }}
+          >
+            <strong>新建套牌</strong>
+            <span>选择职业后开始构筑</span>
+          </button>
+          {listed.map((deck) => {
+            const present = index ? uniqueCards(deck.cards, index) : []
+            const count = deckCardCount(deck, index?.cards)
+            const limit = deckSizeLimit(present)
+            return (
+              <article className="library-card" key={deck.id}>
+                <input aria-label="套牌名称" value={deck.name} onChange={(event) => renameDeck(deck.id, event.target.value)} />
+                <p>
+                  {classLabel(deck.heroClass)} · {formatLabel(deck.format)} · {count}/{limit}
+                  {!deck.saved && <em> 未保存</em>}
+                </p>
+                <div className="deck-actions">
+                  <button
+                    type="button"
+                    className="btn primary"
+                    onClick={() => {
+                      select(deck.id)
+                      setStage("build")
+                    }}
+                  >
+                    编辑
+                  </button>
+                  <button type="button" className="btn ghost" onClick={() => deleteDeck(deck.id)}>
+                    删除
+                  </button>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
+
+  if (stage === "class" || !active.classChosen) {
+    return (
+      <div className="page">
+        <header className="page-intro">
+          <h1>选择职业</h1>
+          <p>选好之后，牌池只保留这个职业、它能带的游客牌，以及中立牌。</p>
+          <button type="button" className="btn ghost" onClick={backToLibrary}>
+            返回套牌列表
+          </button>
+        </header>
+        <div className="class-picker">
+          {CLASS_ORDER.filter((cls) => cls !== "NEUTRAL").map((cls) => (
+            <button
+              type="button"
+              key={cls}
+              className="class-pick"
+              style={{ ["--chip" as string]: CLASS_COLORS[cls] }}
+              onClick={() => {
+                chooseClass(cls)
+                setStage("build")
+              }}
+            >
+              <i>{CLASS_LABELS[cls].slice(0, 1)}</i>
+              {CLASS_LABELS[cls]}
+            </button>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="page">
       <header className="page-intro">
-        <h1>套牌构筑</h1>
-        <p>标准模式 30 张，传说最多 1 张，其余最多 2 张。套牌保存在这台浏览器里，代码可直接贴进游戏。</p>
-        <label className="check lone">
-          <input type="checkbox" checked={onlyLegal} onChange={(event) => setOnlyLegal(event.target.checked)} />
-          只看当前套牌能加入的牌
-        </label>
+        <h1>套牌构筑 · {classLabel(active.heroClass)}</h1>
+        <p>
+          现在只显示{classLabel(active.heroClass)}、中立，以及这套牌能带的游客牌。胜地历险记已转入狂野：把模式改成狂野后，才能看到本职业的游客。放进一位游客后，才会出现对方职业在胜地历险记里的牌，而且不能再带第二位游客。
+        </p>
       </header>
       <div className="deck-layout">
-        <CardBrowser filters={filters} onFilters={setFilters} onActivate={activate} predicate={predicate} pageSizeDefault={12} />
+        <CardBrowser
+          filters={filters}
+          onFilters={setFilters}
+          onActivate={activate}
+          predicate={predicate}
+          hideClass
+          pageSizeDefault={12}
+        />
         <DeckPanel
           addTarget={addTarget}
           onAddTarget={setAddTarget}
@@ -111,6 +211,11 @@ export function DeckPage() {
           codeDirty={codeDirty}
           onCodeDirty={onCodeDirty}
           onImport={onImport}
+          onSave={() => {
+            saveActive()
+            toast(`「${active.name}」已保存，下次可从套牌列表打开`)
+          }}
+          onBack={backToLibrary}
         />
       </div>
     </div>

@@ -59,18 +59,51 @@ export function isBandManager(card: Card): boolean {
   return card.text.includes("组建一支乐队")
 }
 
-export function touristClasses(cards: Card[]): string[] {
-  const found = new Set<string>()
-  const pattern = /<b>([^<]{0,16})游客<\/b>/g
-  for (const card of cards) {
-    const text = primaryText(card.text)
-    for (const match of text.matchAll(pattern)) {
-      const label = match[1].replace(/\s/g, "")
-      const hit = TOURIST_CLASSES.find(([name]) => name === label)
-      if (hit) found.add(hit[1])
-    }
+const PIP_SET = "ISLAND_VACATION"
+
+export function touristDestination(card: Card): string | null {
+  const text = primaryText(card.text)
+  for (const match of text.matchAll(/<b>([^<]{0,16})游客<\/b>/g)) {
+    const label = match[1].replace(/\s/g, "")
+    const hit = TOURIST_CLASSES.find(([name]) => name === label)
+    if (hit) return hit[1]
   }
-  return [...found]
+  return null
+}
+
+export function touristClasses(cards: Card[]): string[] {
+  return [...new Set(cards.map(touristDestination).filter((cls): cls is string => Boolean(cls)))]
+}
+
+function isNeutralCard(card: Card): boolean {
+  return card.classes.length === 0 && (card.cardClass === "NEUTRAL" || card.cardClass === "")
+}
+
+function isClassCard(card: Card, heroClass: string): boolean {
+  if (card.classes.length > 0) return card.classes.includes(heroClass)
+  return card.cardClass === heroClass
+}
+
+/** Class, neutral, this class's Tourist legendaries, and—only after that Tourist is in the deck—Perils in Paradise cards of the destination class. */
+export function inDeckBuilderPool(card: Card, deck: SavedDeck, present: Card[]): boolean {
+  if (!card.collectible || card.set === "HERO_SKINS" || card.set === "CORE_HIDDEN") return false
+  if (!DECK_TYPES.has(card.type)) return false
+  if (deck.format === 2 && !STANDARD_SET_IDS.has(card.set)) return false
+  if (deck.format === 3 && card.set !== "VANILLA") return false
+  const tourists = present.filter((item) => touristDestination(item))
+  const own = isNeutralCard(card) || isClassCard(card, deck.heroClass)
+  if (own) {
+    const destination = touristDestination(card)
+    if (destination && tourists.length > 0 && !tourists.some((item) => item.dbfId === card.dbfId)) return false
+    return true
+  }
+  if (tourists.length === 0) return false
+  const destinations = touristClasses(tourists)
+  const classes = card.classes.length > 0 ? card.classes : [card.cardClass]
+  if (!classes.some((cls) => destinations.includes(cls))) return false
+  if (card.set !== PIP_SET) return false
+  if (touristDestination(card)) return false
+  return true
 }
 
 export function cardClasses(card: Card): string[] {
@@ -181,8 +214,11 @@ export function canAdd(
   if (formatReason) return { ok: false, reason: formatReason }
 
   const present = uniqueCards(deck.cards, lookup)
-  const extra = touristClasses(present)
-  if (!playableBy(card, deck.heroClass, extra)) {
+  if (!inDeckBuilderPool(card, deck, present)) {
+    const destination = touristDestination(card)
+    if (destination && present.some((item) => touristDestination(item))) {
+      return { ok: false, reason: "一套牌只能放入一位游客" }
+    }
     return { ok: false, reason: "这张牌不属于当前职业" }
   }
 
@@ -278,7 +314,6 @@ export function validateDeck(deck: SavedDeck, lookup: CardLookup): DeckIssue[] {
     issues.push({ level: "warn", message: "扭曲模式的可用系列随赛季变化，这里不校验系列" })
   }
 
-  const extra = touristClasses(present)
   const parity = parityMode(present)
   if (parity === "conflict") {
     issues.push({ level: "error", message: "套牌同时包含偶数费用和奇数费用的限制" })
@@ -296,10 +331,15 @@ export function validateDeck(deck: SavedDeck, lookup: CardLookup): DeckIssue[] {
     prev.limit = Math.max(prev.limit, cap)
     seen.set(key, prev)
 
-    if (deck.heroClass && !playableBy(card, deck.heroClass, extra) && deck.cards.some((item) => item.dbfId === entry.dbfId)) {
+    const packaged = isFabledAttachment(card) && present.some((main) => isFabledMain(main) && fabledAttachments(main, lookup.byDbf.values()).some((item) => item.dbfId === card.dbfId))
+    if (
+      deck.heroClass &&
+      !inDeckBuilderPool(card, deck, present) &&
+      !packaged &&
+      deck.cards.some((item) => item.dbfId === entry.dbfId)
+    ) {
       issues.push({ level: "error", message: `「${card.name}」不属于当前职业` })
     }
-    const packaged = isFabledAttachment(card) && present.some((main) => isFabledMain(main) && fabledAttachments(main, lookup.byDbf.values()).some((item) => item.dbfId === card.dbfId))
     const formatReason = formatAllows(card, deck.format)
     if (formatReason && !packaged && deck.cards.some((item) => item.dbfId === entry.dbfId)) {
       issues.push({ level: "error", message: `「${card.name}」：${formatReason}` })

@@ -29,10 +29,12 @@ export function Filters({
   value,
   onChange,
   emphasis = false,
+  hideClass = false,
 }: {
   value: FilterState
   onChange: (next: FilterState) => void
   emphasis?: boolean
+  hideClass?: boolean
 }) {
   const { index } = useCatalog()
   const searchRef = useRef<HTMLInputElement>(null)
@@ -86,27 +88,29 @@ export function Filters({
         </button>
       </div>
 
-      <div className="filter-block">
-        <span>职业</span>
-        <div className="chips">
-          <button type="button" className={value.cls === "" ? "chip active" : "chip"} onClick={() => patch({ cls: "" })}>
-            全部
-          </button>
-          {CLASS_ORDER.map((cls) => (
-            <button
-              type="button"
-              key={cls}
-              className={value.cls === cls ? "chip active" : "chip"}
-              onClick={() => patch({ cls: value.cls === cls ? "" : cls })}
-              style={{ ["--chip" as string]: CLASS_COLORS[cls] }}
-            >
-              <i>{CLASS_SHORT[cls]}</i>
-              {CLASS_LABELS[cls]}
+      {!hideClass && (
+        <div className="filter-block">
+          <span>职业</span>
+          <div className="chips">
+            <button type="button" className={value.cls === "" ? "chip active" : "chip"} onClick={() => patch({ cls: "" })}>
+              全部
             </button>
-          ))}
+            {CLASS_ORDER.map((cls) => (
+              <button
+                type="button"
+                key={cls}
+                className={value.cls === cls ? "chip active" : "chip"}
+                onClick={() => patch({ cls: value.cls === cls ? "" : cls })}
+                style={{ ["--chip" as string]: CLASS_COLORS[cls] }}
+              >
+                <i>{CLASS_SHORT[cls]}</i>
+                {CLASS_LABELS[cls]}
+              </button>
+            ))}
+          </div>
+          {value.cls && value.cls !== "NEUTRAL" && <p className="hint">含中立卡牌</p>}
         </div>
-        {value.cls && value.cls !== "NEUTRAL" && <p className="hint">含中立卡牌</p>}
-      </div>
+      )}
 
       <div className="filter-block">
         <span>法力值</span>

@@ -91,6 +91,8 @@ describe("real deck against the catalog", () => {
         format: decoded.format,
         cards: decoded.cards,
         sideboards: decoded.sideboards,
+        classChosen: true,
+        saved: true,
         updatedAt: 0,
       },
       index,

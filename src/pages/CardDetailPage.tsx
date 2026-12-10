@@ -22,14 +22,19 @@ import { useLocale } from "../state/locale"
 import { rememberCard } from "../state/recent"
 import { useToast } from "../state/toast"
 
-export function CardDetailPage() {
-  const params = useParams()
-  const cardId = decodeURIComponent(params.cardId || "")
+export function CardDetailArticle({
+  cardId,
+  onOpenCard,
+  showDeckLink = false,
+}: {
+  cardId: string
+  onOpenCard: (id: string) => void
+  showDeckLink?: boolean
+}) {
   const { index } = useCatalog()
   const { locale, nameOf, textOf, flavorOf } = useLocale()
   const { active, addCards } = useDecks()
   const toast = useToast()
-  const navigate = useNavigate()
   const card = index?.byId.get(cardId)
 
   useEffect(() => {
@@ -39,14 +44,7 @@ export function CardDetailPage() {
   }, [card, nameOf])
 
   if (!index) return null
-  if (!card) {
-    return (
-      <div className="page">
-        <p className="empty">没有这张卡牌。</p>
-        <Link to="/browse">返回阅览</Link>
-      </div>
-    )
-  }
+  if (!card) return <p className="empty">没有这张卡牌。</p>
 
   const related = relatedOf(index, card)
   const reprints = reprintsOf(index, card)
@@ -72,13 +70,6 @@ export function CardDetailPage() {
   }
 
   return (
-    <div className="page">
-      <p className="crumb">
-        <button type="button" className="btn ghost" onClick={() => navigate(-1)}>
-          返回
-        </button>
-        <Link to="/browse">卡牌阅览</Link>
-      </p>
       <article className="detail">
         <div className="detail-art">
           <CardArt card={card} size={512} />
@@ -129,16 +120,34 @@ export function CardDetailPage() {
             <button type="button" className="btn primary" onClick={add} style={{ borderColor: CLASS_COLORS[card.cardClass] || undefined }}>
               加入当前套牌
             </button>
-            <Link className="btn" to="/deck">
-              打开构筑
-            </Link>
+            {showDeckLink && (
+              <Link className="btn" to="/deck">
+                打开构筑
+              </Link>
+            )}
           </div>
-          {heroPower && <Related title="英雄技能" cards={[heroPower]} />}
-          {reward && <Related title="任务奖励" cards={[reward]} />}
-          {related.length > 0 && <Related title="相关卡牌" cards={related} />}
-          {reprints.length > 0 && <Related title="其他版本" cards={reprints} />}
+          {heroPower && <Related title="英雄技能" cards={[heroPower]} onOpen={onOpenCard} />}
+          {reward && <Related title="任务奖励" cards={[reward]} onOpen={onOpenCard} />}
+          {related.length > 0 && <Related title="相关卡牌" cards={related} onOpen={onOpenCard} />}
+          {reprints.length > 0 && <Related title="其他版本" cards={reprints} onOpen={onOpenCard} />}
         </div>
       </article>
+  )
+}
+
+export function CardDetailPage() {
+  const params = useParams()
+  const navigate = useNavigate()
+  const cardId = decodeURIComponent(params.cardId || "")
+  return (
+    <div className="page">
+      <p className="crumb">
+        <button type="button" className="btn ghost" onClick={() => navigate(-1)}>
+          返回
+        </button>
+        <Link to="/browse">卡牌阅览</Link>
+      </p>
+      <CardDetailArticle cardId={cardId} showDeckLink onOpenCard={(id) => navigate(`/card/${encodeURIComponent(id)}`)} />
     </div>
   )
 }
@@ -152,14 +161,21 @@ function Stat({ label, value }: { label: string; value: string }) {
   )
 }
 
-function Related({ title, cards }: { title: string; cards: import("../types").Card[] }) {
-  const navigate = useNavigate()
+function Related({
+  title,
+  cards,
+  onOpen,
+}: {
+  title: string
+  cards: import("../types").Card[]
+  onOpen: (id: string) => void
+}) {
   return (
     <section className="related">
       <h2>{title}</h2>
       <div className="related-row">
         {cards.map((card) => (
-          <button type="button" key={card.id} onClick={() => navigate(`/card/${encodeURIComponent(card.id)}`)}>
+          <button type="button" key={card.id} onClick={() => onOpen(card.id)}>
             <CardArt card={card} size={256} />
           </button>
         ))}

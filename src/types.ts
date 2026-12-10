@@ -58,6 +58,8 @@ export type SavedDeck = {
   format: number
   cards: DeckEntry[]
   sideboards: SideEntry[]
+  classChosen: boolean
+  saved: boolean
   updatedAt: number
 }
 
