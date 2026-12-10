@@ -28,6 +28,7 @@ function card(partial: Partial<Card> & Pick<Card, "id" | "name" | "type">): Card
     copyOf: null,
     questReward: null,
     heroPowerDbfId: null,
+    relatedDbfs: [],
     py: "",
     ini: "",
     blob: partial.name.toLowerCase(),

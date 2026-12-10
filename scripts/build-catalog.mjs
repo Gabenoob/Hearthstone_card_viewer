@@ -6,6 +6,7 @@ import { pinyin } from "pinyin-pro"
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const ZH_URL = "https://api.hearthstonejson.com/v1/latest/zhCN/cards.json"
 const EN_URL = "https://api.hearthstonejson.com/v1/latest/enUS/cards.json"
+const DEFS_URL = "https://api.hearthstonejson.com/v1/latest/CardDefs.xml"
 const TOKEN_TYPES = new Set(["MINION", "SPELL", "WEAPON", "HERO", "LOCATION", "HERO_POWER"])
 
 async function fetchJson(url) {
@@ -40,7 +41,142 @@ function parentId(id) {
   return match ? match[1] : null
 }
 
-function toWire(card, english) {
+const NAME_FILLERS = ["一张临时的", "一张随机", "两张", "三张", "数张", "一张", "一个", "临时", "随机", "的"]
+
+function dbfsForTag(entity, tag) {
+  const re = new RegExp(`name="${tag}" type="Int" value="(\\d+)"`, "g")
+  const dbfs = []
+  let match = re.exec(entity)
+  while (match) {
+    dbfs.push(Number(match[1]))
+    match = re.exec(entity)
+  }
+  return dbfs
+}
+
+function linkedDbfsFromXml(xml) {
+  const rewards = new Map()
+  const summoned = new Map()
+  for (const entity of xml.split("<Entity ").slice(1)) {
+    const id = /CardID="([^"]+)"/.exec(entity)?.[1]
+    if (!id) continue
+    const reward = [
+      ...dbfsForTag(entity, "QUEST_REWARD_DATABASE_ID"),
+      ...dbfsForTag(entity, "QUESTLINE_FINAL_REWARD_DATABASE_ID"),
+    ]
+    const related = dbfsForTag(entity, "COLLECTION_RELATED_CARD_DATABASE_ID")
+    if (reward.length) rewards.set(id, [...new Set(reward)])
+    if (related.length) summoned.set(id, [...new Set(related)])
+  }
+  return { rewards, summoned }
+}
+
+function plainCardText(text) {
+  return (text || "").replace(/<[^>]+>/g, "").replace(/\[x\]/g, "").replace(/\s+/g, "")
+}
+
+function cleanNameSegment(segment) {
+  let seg = segment.replace(/[。！？].*$/, "").replace(/(法术牌|随从牌|武器牌|牌)$/, "")
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const filler of NAME_FILLERS) {
+      if (seg.startsWith(filler)) {
+        seg = seg.slice(filler.length)
+        changed = true
+      }
+    }
+  }
+  return seg
+}
+
+function nameFollows(rest) {
+  if (!rest) return true
+  if (/[。，、！？）)」"']/.test(rest[0])) return true
+  return /^(置入|洗入|法术|随从|武器|牌|并|或|和|到|给)/.test(rest)
+}
+
+function namesInWindow(window, names, ownName) {
+  const found = []
+  let index = 0
+  while (index < window.length) {
+    let hit = ""
+    const max = Math.min(16, window.length - index)
+    for (let size = max; size >= 2; size -= 1) {
+      const piece = window.slice(index, index + size)
+      if (names.has(piece) && piece !== ownName && piece !== "复制" && nameFollows(window.slice(index + size))) {
+        hit = piece
+        break
+      }
+    }
+    if (hit) {
+      found.push(hit)
+      index += hit.length
+    } else index += 1
+  }
+  return found
+}
+
+function namedCardsInText(text, names, ownName) {
+  const plain = plainCardText(text)
+  const found = []
+  const quoteRe = /[“"「']([^”"」']{2,16})[”"」']/g
+  let match = quoteRe.exec(plain)
+  while (match) {
+    if (names.has(match[1]) && match[1] !== ownName && match[1] !== "复制") found.push(match[1])
+    match = quoteRe.exec(plain)
+  }
+  const discovered = /发现(.+)/.exec(plain)
+  if (discovered) {
+    for (const part of discovered[1].split(/[，,、]|或/)) {
+      const seg = cleanNameSegment(part)
+      if (!seg || seg === "复制" || seg === ownName || !names.has(seg)) continue
+      found.push(seg)
+    }
+  }
+  const verbRe = /召唤|将|获取/g
+  let verb = verbRe.exec(plain)
+  while (verb) {
+    found.push(...namesInWindow(plain.slice(verb.index, verb.index + 36), names, ownName))
+    verb = verbRe.exec(plain)
+  }
+  return [...new Set(found)]
+}
+
+function createsUnnamedCard(text) {
+  return /召唤|置入|洗入/.test(plainCardText(text))
+}
+
+function acceptReward(parent, reward) {
+  if (!reward || reward.type === "ENCHANTMENT") return false
+  const text = plainCardText(parent.text)
+  if (reward.name && text.includes(reward.name)) return true
+  if (/奖励/.test(text) && /召唤|将/.test(text)) return true
+  return !reward.collectible && /奖励|任务/.test(text)
+}
+
+function pickNamedCard(name, parent, byName) {
+  const candidates = byName.get(name) || []
+  let best = null
+  let bestScore = -Infinity
+  for (const card of candidates) {
+    if (card.id === parent.id || card.type === "ENCHANTMENT" || card.set === "HERO_SKINS") continue
+    let score = 0
+    if (card.collectible) score += 100
+    if (card.set === parent.set) score += 40
+    if (card.cardClass === parent.cardClass) score += 30
+    if (card.set === "CORE") score += 25
+    if (card.set === "LEGACY" || card.set === "EXPERT1") score += 15
+    if (card.set === "VANILLA" || card.set === "CORE_HIDDEN") score -= 40
+    if (score > bestScore) {
+      best = card
+      bestScore = score
+    }
+  }
+  return best
+}
+
+function toWire(card, english, relatedDbfs) {
   const name = card.name || ""
   const nameEn = english?.name || name
   const { py, ini } = syllables(name)
@@ -79,13 +215,19 @@ function toWire(card, english) {
   if (typeof card.heroPowerDbfId === "number") wire.hp = card.heroPowerDbfId
   if (py) wire.py = py
   if (ini) wire.ini = ini
+  if (relatedDbfs?.length) wire.rd = relatedDbfs
   return wire
 }
 
-const [{ data: zhCards, lastModified }, { data: enCards }] = await Promise.all([
+const [{ data: zhCards, lastModified }, { data: enCards }, defsXml] = await Promise.all([
   fetchJson(ZH_URL),
   fetchJson(EN_URL),
+  fetch(DEFS_URL, { headers: { "User-Agent": "jinlu-codex/1.0" } }).then((response) => {
+    if (!response.ok) throw new Error(`${DEFS_URL} -> ${response.status}`)
+    return response.text()
+  }),
 ])
+const { rewards: xmlRewards, summoned: xmlSummoned } = linkedDbfsFromXml(defsXml)
 
 const englishById = new Map(enCards.map((card) => [card.id, card]))
 const byId = new Map()
@@ -115,12 +257,66 @@ for (const card of byId.values()) {
   if (heroPowerIds.has(card.dbfId) && !kept.has(card.id)) kept.set(card.id, card)
 }
 
+const byDbfAll = new Map([...byId.values()].map((card) => [card.dbfId, card]))
+for (const dbfs of [...xmlRewards.values(), ...xmlSummoned.values()]) {
+  for (const dbf of dbfs) {
+    const card = byDbfAll.get(dbf)
+    if (!card || kept.has(card.id) || card.set === "HERO_SKINS") continue
+    if (!TOKEN_TYPES.has(card.type)) continue
+    kept.set(card.id, card)
+  }
+}
+
+const byName = new Map()
+for (const card of kept.values()) {
+  if (!card.collectible || card.set === "HERO_SKINS" || !card.name || card.name.length < 2) continue
+  const list = byName.get(card.name)
+  if (list) list.push(card)
+  else byName.set(card.name, [card])
+}
+const collectibleNames = new Set(byName.keys())
+
+function relatedDbfsFor(card) {
+  const chosen = []
+  const seen = new Set()
+  const add = (other) => {
+    if (!other || other.id === card.id || other.type === "ENCHANTMENT" || other.set === "HERO_SKINS") return
+    if (seen.has(other.dbfId) || seen.has(`name:${other.name}`)) return
+    seen.add(other.dbfId)
+    seen.add(`name:${other.name}`)
+    chosen.push(other.dbfId)
+  }
+  const sourceIds = [card.id]
+  if (card.id.startsWith("CORE_")) sourceIds.push(card.id.slice(5))
+  if (card.id.startsWith("VAN_")) sourceIds.push(card.id.slice(4))
+  for (const id of sourceIds) {
+    for (const dbf of xmlRewards.get(id) || []) {
+      const other = byDbfAll.get(dbf)
+      if (acceptReward(card, other)) add(other)
+    }
+  }
+  for (const name of namedCardsInText(card.text, collectibleNames, card.name)) {
+    add(pickNamedCard(name, card, byName))
+  }
+  if (createsUnnamedCard(card.text)) {
+    const plain = plainCardText(card.text)
+    for (const id of sourceIds) {
+      for (const dbf of xmlSummoned.get(id) || []) {
+        const other = byDbfAll.get(dbf)
+        if (!other || plain.includes(other.name)) continue
+        add(other)
+      }
+    }
+  }
+  return chosen
+}
+
 const wires = []
 const seenDbf = new Set()
 for (const card of kept.values()) {
   if (seenDbf.has(card.dbfId)) continue
   seenDbf.add(card.dbfId)
-  wires.push(toWire(card, englishById.get(card.id)))
+  wires.push(toWire(card, englishById.get(card.id), relatedDbfsFor(card)))
 }
 wires.sort((a, b) => a.d - b.d)
 

@@ -26,6 +26,17 @@ describe("derivative cards", () => {
     expect(tokens.every((token) => !token.collectible)).toBe(true)
   })
 
+  it("shows quest rewards, sidequest cards, and named discover options", () => {
+    const potential = index.byId.get("ULD_131")
+    expect(tokensOf(index, potential!).map((token) => token.name)).toContain("奥斯里安之泪")
+    const deck = index.byId.get("DRG_317")
+    expect(tokensOf(index, deck!).map((token) => token.name)).toContain("爪击")
+    const gift = index.byId.get("GIFT_10")
+    expect(tokensOf(index, gift!).map((token) => token.name)).toEqual(expect.arrayContaining(["野性之怒", "野性成长", "横扫"]))
+    const volume = index.byId.get("ETC_205")
+    expect(tokensOf(index, volume!).map((token) => token.name)).not.toContain("复制")
+  })
+
   it("does not treat a collectible partner as a token", () => {
     const acidmaw = index.byId.get("AT_063")
     const tokens = tokensOf(index, acidmaw!)

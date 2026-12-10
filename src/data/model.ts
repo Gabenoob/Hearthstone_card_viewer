@@ -29,6 +29,7 @@ export type WireCard = {
   cp?: number
   qr?: string
   hp?: number
+  rd?: number[]
   py?: string
   ini?: string
 }
@@ -100,6 +101,7 @@ export function wireToCard(wire: WireCard): Card {
     copyOf: typeof wire.cp === "number" ? wire.cp : null,
     questReward: wire.qr || null,
     heroPowerDbfId: typeof wire.hp === "number" ? wire.hp : null,
+    relatedDbfs: wire.rd || [],
     py,
     ini: wire.ini || "",
     blob: "",
@@ -172,17 +174,32 @@ export function relatedOf(index: CatalogIndex, card: Card): Card[] {
 }
 
 export function tokensOf(index: CatalogIndex, card: Card): Card[] {
-  const tokens = relatedOf(index, card).filter((other) => !other.collectible && other.type !== "ENCHANTMENT")
+  const tokens: Card[] = []
+  const seen = new Set<string>([card.id])
+  const add = (other: Card | undefined) => {
+    if (!other || seen.has(other.id) || other.set === "HERO_SKINS" || other.type === "ENCHANTMENT") return
+    if (other.type === "HERO_POWER" && card.type === "HERO" && other.dbfId === card.heroPowerDbfId) return
+    seen.add(other.id)
+    tokens.push(other)
+  }
+  for (const other of relatedOf(index, card)) {
+    if (!other.collectible) add(other)
+  }
+  for (const id of index.related.get(card.id) ?? []) {
+    const other = index.byId.get(id)
+    if (other?.type === "HERO_POWER") add(other)
+  }
+  for (const dbfId of card.relatedDbfs) add(index.byDbf.get(dbfId))
   const ranked = [...tokens].sort((a, b) => {
     const own = Number(!a.id.startsWith(card.id)) - Number(!b.id.startsWith(card.id))
     return own || a.id.localeCompare(b.id)
   })
-  const seen = new Set<string>()
+  const seenKeys = new Set<string>()
   const unique: Card[] = []
   for (const token of ranked) {
     const key = [token.name, token.type, token.cost, token.attack, token.health, token.text].join("\u0000")
-    if (seen.has(key)) continue
-    seen.add(key)
+    if (seenKeys.has(key)) continue
+    seenKeys.add(key)
     unique.push(token)
   }
   unique.sort((a, b) => (a.cost ?? 99) - (b.cost ?? 99) || a.name.localeCompare(b.name, "zh-CN") || a.id.localeCompare(b.id))

@@ -30,6 +30,7 @@ function card(partial: Partial<CardT> & Pick<CardT, "id" | "dbfId" | "name">): C
     copyOf: null,
     questReward: null,
     heroPowerDbfId: null,
+    relatedDbfs: [],
     py: "",
     ini: "",
     blob: partial.name.toLowerCase(),

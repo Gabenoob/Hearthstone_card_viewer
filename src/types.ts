@@ -34,6 +34,7 @@ export type Card = {
   copyOf: number | null
   questReward: string | null
   heroPowerDbfId: number | null
+  relatedDbfs: number[]
   py: string
   ini: string
   blob: string
