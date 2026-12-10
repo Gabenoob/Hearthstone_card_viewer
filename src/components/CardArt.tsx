@@ -8,6 +8,10 @@ export function cardImage(id: string, locale: Locale, size: 256 | 512): string {
   return `https://art.hearthstonejson.com/v1/render/latest/${lang}/${size}x/${id}.png`
 }
 
+export function cardTile(id: string): string {
+  return `https://art.hearthstonejson.com/v1/tiles/${id}.png`
+}
+
 export function CardArt({ card, size }: { card: Card; size: 256 | 512 }) {
   const { locale, nameOf } = useLocale()
   const [stage, setStage] = useState(0)

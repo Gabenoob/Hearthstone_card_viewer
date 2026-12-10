@@ -7,18 +7,17 @@ import { deckCardCount, deckSizeLimit, isBandManager, pruneDeck, runeTotals, uni
 import { useDecks } from "../state/decks"
 import { useLocale } from "../state/locale"
 import { useToast } from "../state/toast"
-import type { Locale } from "../types"
 import { useCardDetail } from "./CardDetailDialog"
-import { CardArt, cardImage } from "./CardArt"
+import { CardArt, cardTile } from "./CardArt"
 
 function rarityInk(rarity?: string): { color: string; borderColor: string } {
   const color = RARITY_COLORS[rarity || "FREE"] || "#e8e4dc"
   return { color, borderColor: color }
 }
 
-function sliceStyle(id: string | undefined, locale: Locale): CSSProperties | undefined {
+function tileStyle(id: string | undefined): CSSProperties | undefined {
   if (!id) return undefined
-  return { ["--slice" as string]: `url("${cardImage(id, locale, 256)}")` }
+  return { ["--tile" as string]: `url("${cardTile(id)}")` }
 }
 
 export function DeckPanel({
@@ -43,7 +42,7 @@ export function DeckPanel({
   onBack: () => void
 }) {
   const { index } = useCatalog()
-  const { locale, nameOf } = useLocale()
+  const { nameOf } = useLocale()
   const { openCard } = useCardDetail()
   const toast = useToast()
   const {
@@ -241,7 +240,7 @@ export function DeckPanel({
         {rows.map(({ entry, card, attachments }) => (
           <li key={entry.dbfId} className={attachments.length > 0 ? "has-fabled" : undefined}>
             <div className="deck-line">
-              <button type="button" className="deck-row" style={sliceStyle(card?.id, locale)} onClick={() => card && openCard(card.id)}>
+              <button type="button" className="deck-row" style={tileStyle(card?.id)} onClick={() => card && openCard(card.id)}>
                 <span className="mana-gem">{card?.cost ?? "?"}</span>
                 <span className="deck-name" style={rarityInk(card?.rarity)}>
                   {card ? nameOf(card) : `未知卡牌 #${entry.dbfId}`}
@@ -262,7 +261,7 @@ export function DeckPanel({
                     <button
                       type="button"
                       className="deck-row"
-                      style={sliceStyle(item.card?.id, locale)}
+                      style={tileStyle(item.card?.id)}
                       onClick={() => item.card && openCard(item.card.id)}
                     >
                       <span className="mana-gem">{item.card?.cost ?? "?"}</span>
