@@ -217,9 +217,6 @@ export function DeckPage() {
             中立
           </button>
         </div>
-        <p>
-          胜地历险记已转入狂野：模式为狂野时才能看到本职业的游客。放进一位游客后，职业牌里会出现对方职业在胜地历险记里的牌，而且不能再带第二位游客。
-        </p>
       </header>
       <div className="deck-layout">
         <CardBrowser
