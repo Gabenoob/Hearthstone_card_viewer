@@ -428,27 +428,24 @@ blockquote { margin: 14px 0; color: #efe0c4; font-style: italic; }
   gap: 8px;
   align-items: center;
   text-align: left;
-  min-height: 36px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  padding: 4px 8px;
+  aspect-ratio: 256 / 59;
+  min-height: 0;
+  border: 0;
+  border-radius: 6px;
+  padding: 0 12px;
   position: relative;
   overflow: hidden;
-  background-color: #1a120c;
-}
-.deck-row::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(256px, 68%);
-  background-image: var(--tile);
+  background-color: #241910;
+  background-image: linear-gradient(90deg, rgba(12, 8, 5, 0.72) 0%, rgba(12, 8, 5, 0.28) 34%, rgba(12, 8, 5, 0) 52%);
   background-repeat: no-repeat;
-  background-size: auto 100%;
-  background-position: right center;
-  mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 100%);
-  pointer-events: none;
+  background-size: 100% 100%;
+}
+.deck-row[style*="--tile"] {
+  background-image:
+    linear-gradient(90deg, rgba(12, 8, 5, 0.72) 0%, rgba(12, 8, 5, 0.28) 34%, rgba(12, 8, 5, 0) 52%),
+    var(--tile);
+  background-size: 100% 100%, 100% 100%;
+  background-position: center, center;
 }
 .deck-row > * { position: relative; z-index: 1; }
 .mana-gem {
