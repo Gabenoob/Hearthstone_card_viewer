@@ -447,13 +447,14 @@ blockquote { margin: 14px 0; color: #efe0c4; font-style: italic; }
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
 .deck-tile {
-  flex: 0 0 58%;
+  flex: 0 0 48%;
   align-self: stretch;
   margin-left: auto;
+  overflow: hidden;
   background-repeat: no-repeat;
-  background-size: auto 100%;
+  background-size: auto 132%;
   background-position: right center;
-  mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 100%);
 }
 .mana-gem {
   width: 1.35rem;
