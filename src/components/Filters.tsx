@@ -111,7 +111,6 @@ export function Filters({
               </button>
             ))}
           </div>
-          {value.cls && value.cls !== "NEUTRAL" && <p className="hint">含中立卡牌</p>}
         </div>
       )}
 

@@ -464,5 +464,5 @@ export function matchesClassFilter(card: Card, cls: string): boolean {
   if (cls === "NEUTRAL") return card.classes.length === 0 && (card.cardClass === "NEUTRAL" || card.cardClass === "")
   if (card.classes.length > 0) return card.classes.includes(cls)
   const own = card.cardClass || "NEUTRAL"
-  return own === cls || own === "NEUTRAL"
+  return own === cls
 }

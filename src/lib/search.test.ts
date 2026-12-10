@@ -74,6 +74,13 @@ describe("type-specific filters", () => {
     expect(filterCards([core, expansion], { ...defaultFilters(), scope: "standard" }, "zh").map((item) => item.id)).toEqual(["time"])
   })
 
+  it("does not include neutral cards when a class is selected", () => {
+    const mage = card({ id: "mage", name: "火球术", type: "SPELL", cardClass: "MAGE" })
+    const neutral = card({ id: "neutral", name: "小精灵", type: "MINION", cardClass: "NEUTRAL" })
+    expect(filterCards([mage, neutral], { ...defaultFilters(), cls: "MAGE" }, "zh").map((item) => item.id)).toEqual(["mage"])
+    expect(filterCards([mage, neutral], { ...defaultFilters(), cls: "NEUTRAL" }, "zh").map((item) => item.id)).toEqual(["neutral"])
+  })
+
   it("filters spells by school", () => {
     const filters = { ...defaultFilters(), type: "SPELL", school: "FIRE" }
     expect(filterCards(cards, filters, "zh").map((item) => item.id)).toEqual(["fire"])
