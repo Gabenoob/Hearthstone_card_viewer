@@ -49,7 +49,8 @@ export function filterCards(
     if (tokens.length > 0 && !tokens.every((token) => card.blob.includes(token))) continue
     out.push(card)
   }
-  out.sort((a, b) => {
+  const unique = keepOnePrinting(out)
+  unique.sort((a, b) => {
     const costA = a.cost ?? 99
     const costB = b.cost ?? 99
     if (costA !== costB) return costA - costB
@@ -57,5 +58,29 @@ export function filterCards(
     const nameB = locale === "en" ? b.nameEn : b.name
     return nameA.localeCompare(nameB, locale === "en" ? "en" : "zh-CN")
   })
-  return out
+  return unique
+}
+
+function printingRank(card: Card): number {
+  if (card.set === "LEGACY") return 0
+  if (card.set === "EXPERT1") return 1
+  if (card.set === "CORE" || card.set === "CORE_HIDDEN") return 90
+  return 10
+}
+
+function keepOnePrinting(cards: Card[]): Card[] {
+  const groups = new Map<string, Card>()
+  const extras: Card[] = []
+  for (const card of cards) {
+    if (!card.collectible) {
+      extras.push(card)
+      continue
+    }
+    const key = `${card.name}\0${card.type}`
+    const current = groups.get(key)
+    if (!current || printingRank(card) < printingRank(current) || (printingRank(card) === printingRank(current) && card.dbfId < current.dbfId)) {
+      groups.set(key, card)
+    }
+  }
+  return [...groups.values(), ...extras]
 }

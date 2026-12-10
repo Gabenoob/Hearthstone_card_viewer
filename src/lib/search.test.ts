@@ -62,6 +62,18 @@ describe("type-specific filters", () => {
     expect(filterCards([retired], { ...defaultFilters(), set: "CORE_HIDDEN" }, "zh").map((item) => item.id)).toEqual(["old"])
   })
 
+  it("keeps one printing and prefers legacy or classic over core", () => {
+    const legacy = card({ id: "legacy", dbfId: 1, name: "火球术", type: "SPELL", set: "LEGACY" })
+    const classic = card({ id: "expert", dbfId: 2, name: "火球术", type: "SPELL", set: "EXPERT1" })
+    const core = card({ id: "core", dbfId: 3, name: "火球术", type: "SPELL", set: "CORE" })
+    const expansion = card({ id: "time", dbfId: 4, name: "火球术", type: "SPELL", set: "TIME_TRAVEL" })
+    expect(filterCards([core, classic, legacy], defaultFilters(), "zh").map((item) => item.id)).toEqual(["legacy"])
+    expect(filterCards([core, classic], defaultFilters(), "zh").map((item) => item.id)).toEqual(["expert"])
+    expect(filterCards([core, expansion], defaultFilters(), "zh").map((item) => item.id)).toEqual(["time"])
+    expect(filterCards([core, legacy], { ...defaultFilters(), scope: "standard" }, "zh").map((item) => item.id)).toEqual(["core"])
+    expect(filterCards([core, expansion], { ...defaultFilters(), scope: "standard" }, "zh").map((item) => item.id)).toEqual(["time"])
+  })
+
   it("filters spells by school", () => {
     const filters = { ...defaultFilters(), type: "SPELL", school: "FIRE" }
     expect(filterCards(cards, filters, "zh").map((item) => item.id)).toEqual(["fire"])
