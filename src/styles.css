@@ -344,6 +344,35 @@ blockquote { margin: 14px 0; color: #efe0c4; font-style: italic; }
 .fine { color: var(--muted); font-size: 0.82rem; }
 .related { margin-top: 18px; min-width: 0; max-width: 100%; }
 .related h2 { font-size: 1rem; margin: 0 0 8px; }
+.related-fold {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
+}
+.related-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--cream);
+  padding: 9px 12px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.related-count { color: var(--gold); font-size: 0.85rem; }
+.related-toggle .chevron {
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-left: auto;
+  border-right: 2px solid var(--gold);
+  border-bottom: 2px solid var(--gold);
+  transform: rotate(-45deg);
+}
+.related-fold.open .chevron { transform: rotate(45deg); }
+.related-fold .related-row { padding: 0 10px 10px; }
 .related-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; min-width: 0; max-width: 100%; }
 .related-row button { width: 104px; flex: 0 0 104px; min-width: 0; border: 0; background: transparent; padding: 0; }
 .related-row .card-img, .related-row .fallback-card { width: 100%; height: auto; }

@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { CardArt } from "../components/CardArt"
 import { RichText } from "../components/RichText"
@@ -109,7 +109,9 @@ export function CardDetailArticle({
           {reward && <Related title="任务奖励" cards={[reward]} onOpen={onOpenCard} />}
           {tokens.length > 0 && <Related title="衍生卡" cards={tokens} onOpen={onOpenCard} />}
           {related.length > 0 && <Related title="相关卡牌" cards={related} onOpen={onOpenCard} />}
-          {reprints.length > 0 && <Related title="其他版本" cards={reprints} onOpen={onOpenCard} />}
+          {reprints.length > 0 && (
+            <Related key={card.id} title="其他版本" cards={reprints} onOpen={onOpenCard} startClosed />
+          )}
         </div>
       </article>
   )
@@ -136,21 +138,39 @@ function Related({
   title,
   cards,
   onOpen,
+  startClosed = false,
 }: {
   title: string
   cards: import("../types").Card[]
   onOpen: (id: string) => void
+  startClosed?: boolean
 }) {
+  const [open, setOpen] = useState(!startClosed)
+  const row = (
+    <div className="related-row">
+      {cards.map((card) => (
+        <button type="button" key={card.id} onClick={() => onOpen(card.id)}>
+          <CardArt card={card} size={256} />
+        </button>
+      ))}
+    </div>
+  )
+  if (!startClosed) {
+    return (
+      <section className="related">
+        <h2>{title}</h2>
+        {row}
+      </section>
+    )
+  }
   return (
-    <section className="related">
-      <h2>{title}</h2>
-      <div className="related-row">
-        {cards.map((card) => (
-          <button type="button" key={card.id} onClick={() => onOpen(card.id)}>
-            <CardArt card={card} size={256} />
-          </button>
-        ))}
-      </div>
+    <section className={`related related-fold ${open ? "open" : ""}`}>
+      <button type="button" className="related-toggle" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
+        <span>{title}</span>
+        <span className="related-count">{cards.length}</span>
+        <i className="chevron" />
+      </button>
+      {open && row}
     </section>
   )
 }
