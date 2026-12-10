@@ -86,7 +86,7 @@ function isClassCard(card: Card, heroClass: string): boolean {
 
 /** Class, neutral, this class's Tourist legendaries, and—only after that Tourist is in the deck—Perils in Paradise cards of the destination class. */
 export function inDeckBuilderPool(card: Card, deck: SavedDeck, present: Card[]): boolean {
-  if (!card.collectible || card.set === "HERO_SKINS" || card.set === "CORE_HIDDEN") return false
+  if (!card.collectible || card.set === "HERO_SKINS" || card.set === "CORE_HIDDEN" || card.set === "VANILLA") return false
   if (!DECK_TYPES.has(card.type)) return false
   if (deck.format === 2 && !STANDARD_SET_IDS.has(card.set)) return false
   if (deck.format === 3 && card.set !== "VANILLA") return false
@@ -181,6 +181,7 @@ export function copiesOf(card: Card, deck: SavedDeck, lookup: CardLookup): numbe
 
 function formatAllows(card: Card, format: number): string | null {
   if (card.set === "CORE_HIDDEN") return "这是已失效的核心版本，不能放入套牌"
+  if (card.set === "VANILLA") return "经典模式的卡牌不能放入套牌"
   if (card.set === "HERO_SKINS") return "英雄皮肤不能作为套牌里的卡牌"
   if (!card.collectible) return "衍生物不能放入套牌"
   if (!DECK_TYPES.has(card.type)) return "这张牌不能放入套牌"

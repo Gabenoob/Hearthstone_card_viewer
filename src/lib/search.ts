@@ -16,6 +16,7 @@ export function defaultFilters(): Filters {
     scope: "all",
     showSkins: false,
     showRetired: false,
+    showClassic: false,
     showTokens: false,
   }
 }
@@ -32,6 +33,7 @@ export function filterCards(
     if (!filters.showTokens && !card.collectible) continue
     if (!filters.showSkins && card.set === "HERO_SKINS" && filters.set !== "HERO_SKINS") continue
     if (!filters.showRetired && card.set === "CORE_HIDDEN" && filters.set !== "CORE_HIDDEN") continue
+    if (!filters.showClassic && card.set === "VANILLA" && filters.set !== "VANILLA") continue
     if (filters.set && card.set !== filters.set) continue
     if (!filters.set && filters.scope === "standard" && !STANDARD_SET_IDS.has(card.set)) continue
     if (filters.cls && !matchesClassFilter(card, filters.cls)) continue

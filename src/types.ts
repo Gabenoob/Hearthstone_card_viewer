@@ -76,6 +76,7 @@ export type Filters = {
   scope: "all" | "standard"
   showSkins: boolean
   showRetired: boolean
+  showClassic: boolean
   showTokens: boolean
 }
 

@@ -243,6 +243,14 @@ export function Filters({
         <label className="check">
           <input
             type="checkbox"
+            checked={value.showClassic}
+            onChange={(event) => patch({ showClassic: event.target.checked })}
+          />
+          经典模式
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
             checked={value.showTokens}
             onChange={(event) => patch({ showTokens: event.target.checked })}
           />

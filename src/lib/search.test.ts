@@ -49,6 +49,16 @@ describe("type-specific filters", () => {
     expect(filterCards(cards, filters, "zh").map((item) => item.id)).toEqual(["dragon", "both"])
   })
 
+  it("hides classic-mode cards until the switch is on", () => {
+    const cards = [
+      card({ id: "core", name: "寒冰箭", type: "SPELL", set: "CORE" }),
+      card({ id: "classic", name: "寒冰箭", type: "SPELL", set: "VANILLA" }),
+    ]
+    expect(filterCards(cards, defaultFilters(), "zh").map((item) => item.id)).toEqual(["core"])
+    expect(filterCards(cards, { ...defaultFilters(), showClassic: true }, "zh").map((item) => item.id)).toEqual(["core", "classic"])
+    expect(filterCards(cards, { ...defaultFilters(), set: "VANILLA" }, "zh").map((item) => item.id)).toEqual(["classic"])
+  })
+
   it("filters spells by school", () => {
     const filters = { ...defaultFilters(), type: "SPELL", school: "FIRE" }
     expect(filterCards(cards, filters, "zh").map((item) => item.id)).toEqual(["fire"])

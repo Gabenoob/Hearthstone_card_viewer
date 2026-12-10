@@ -172,7 +172,8 @@ describe("deck rules", () => {
     copyOf: 315,
   })
 
-  const cards = [fireball, pyro, anton, warrior, naxx, reno, renathal, rafaam, tourist, paladin, genn, blood, frost, reprint]
+  const classic = card({ id: "VAN_CS2_024", dbfId: 69908, name: "寒冰箭", type: "SPELL", set: "VANILLA", cost: 2, attack: null, health: null })
+  const cards = [fireball, pyro, anton, warrior, naxx, reno, renathal, rafaam, tourist, paladin, genn, blood, frost, reprint, classic]
   const index = lookup(cards)
 
   it("caps legendaries at one and other cards at two", () => {
@@ -192,6 +193,7 @@ describe("deck rules", () => {
     expect(canAdd(warrior, deck(), index).reason).toMatch(/职业/)
     expect(canAdd(naxx, deck(), index).reason).toMatch(/标准/)
     expect(canAdd(naxx, deck({ format: 1 }), index).ok).toBe(true)
+    expect(canAdd(classic, deck({ format: 1 }), index).reason).toMatch(/经典模式/)
     expect(canAdd(paladin, deck(), index).ok).toBe(false)
     const beachLight = card({
       id: "VAC_PIP",
