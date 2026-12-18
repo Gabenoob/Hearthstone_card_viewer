@@ -15,9 +15,11 @@ export function BrowsePage() {
   }, [])
   return (
     <div className="page">
-      <header className="page-intro">
-        <h1>卡牌阅览</h1>
-        <p>按职业、费用、类型、稀有度、系列和关键词翻牌。搜索支持中文、拼音和英文。</p>
+      <header className="page-intro compact">
+        <div className="page-intro-copy">
+          <h1>卡牌阅览</h1>
+          <p>按职业、费用、类型、稀有度、系列与关键词检索，支持中文、拼音和英文。</p>
+        </div>
       </header>
       <CardBrowser filters={filters} onFilters={setFilters} />
     </div>
