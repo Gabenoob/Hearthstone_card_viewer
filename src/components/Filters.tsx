@@ -15,6 +15,7 @@ import {
 import type { Filters as FilterState } from "../types"
 import { useCatalog } from "../data/catalog"
 import { ClassIcon } from "./ClassIcon"
+import { ManaCrystal } from "./ManaCrystal"
 
 const TYPES = ["MINION", "SPELL", "WEAPON", "LOCATION", "HERO"]
 const TYPE_LABEL: Record<string, string> = {
@@ -213,24 +214,24 @@ export function Filters({
         )}
 
         <div className="filter-block">
-          <span className="filter-label">法力值消耗</span>
-          <div className="mana-row">
+          <div className="filter-label-row">
+            <span className="filter-label">法力值消耗</span>
             <button
               type="button"
-              className={value.cost === null ? "mana-btn mana-any active" : "mana-btn mana-any"}
+              className={value.cost === null ? "mini-pill active" : "mini-pill"}
               onClick={() => patch({ cost: null })}
             >
               任意
             </button>
+          </div>
+          <div className="mana-row" role="group" aria-label="法力值筛选">
             {Array.from({ length: 11 }, (_, cost) => (
-              <button
-                type="button"
+              <ManaCrystal
                 key={cost}
-                className={value.cost === cost ? "mana-btn active" : "mana-btn"}
+                label={cost === 10 ? "10+" : String(cost)}
+                active={value.cost === cost}
                 onClick={() => patch({ cost: value.cost === cost ? null : cost })}
-              >
-                {cost === 10 ? "10+" : cost}
-              </button>
+              />
             ))}
           </div>
         </div>
