@@ -4,4 +4,4 @@ dist
 *.local
 .vite
 coverage
-public/art/
+public/__cursor/assets/

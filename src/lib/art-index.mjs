@@ -31,7 +31,7 @@ export function hasArt(index, id, key) {
 }
 
 export function localRenderPath(id, lang, size) {
-  return `/art/render/${lang}/${size}x/${id}.webp`
+  return `/__cursor/assets/art/render/${lang}/${size}x/${id}.webp`
 }
 
 export function remoteRenderUrl(id, lang, size) {
@@ -39,7 +39,7 @@ export function remoteRenderUrl(id, lang, size) {
 }
 
 export function localTilePath(id) {
-  return `/art/tiles/${id}.webp`
+  return `/__cursor/assets/art/tiles/${id}.webp`
 }
 
 export function remoteTileUrl(id) {

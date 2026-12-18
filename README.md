@@ -7,7 +7,7 @@
 ```bash
 npm install
 npm run data    # 重新拉取 HearthstoneJSON，生成 public/data/catalog.json
-npm run images  # 把卡牌图片下载到 public/art，之后优先读本地文件
+npm run images  # 把卡牌图片下载到 public/__cursor/assets/art，之后优先读本地文件
 npm run dev     # http://127.0.0.1:5173
 npm test
 npm run build
@@ -18,7 +18,7 @@ npm run preview # http://127.0.0.1:4173
 
 ## 本地图片
 
-`npm run images` 需要本机的 `ffmpeg`（含 libwebp）。它按当前 `public/data/catalog.json` 下载图片，转成 WebP 后写到 `public/art/`。这个目录不进 git。已有的 WebP 会跳过，中断后重跑即可续传。
+`npm run images` 需要本机的 `ffmpeg`（含 libwebp）。它按当前 `public/data/catalog.json` 下载图片，转成 WebP 后写到 `public/__cursor/assets/art/`。这个目录不进 git，发布时作为应用资源上传。已有的 WebP 会跳过，中断后重跑即可续传。
 
 默认是中文和英文的 256 宽渲染，外加套牌条图，质量 75。按 49 张卡的抽样，全目录大约 340 MB，低于 400 MB。页面上的 512 槽位会直接用这张 256。不要加 `--sizes 512`，那会把体积拉过 400 MB。
 

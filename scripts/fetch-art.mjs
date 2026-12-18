@@ -20,7 +20,7 @@ import {
 
 const execFileAsync = promisify(execFile)
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
-const indexPath = join(root, "public", "art", "index.json")
+const indexPath = join(root, "public", "__cursor", "assets", "art", "index.json")
 const USER_AGENT = "jinlu-codex/1.0"
 const BUDGET_MB = 400
 // 49 张卡、WebP 质量 75 的平均体积。512 没有纳入这组抽样。
@@ -39,7 +39,7 @@ function option(name, fallback) {
 }
 
 function help() {
-  console.log(`把 HearthstoneJSON 卡牌图片压成 WebP，写到 public/art（不提交进 git）。
+  console.log(`把 HearthstoneJSON 卡牌图片压成 WebP，写到 public/__cursor/assets/art（不提交进 git）。
 
 需要 ffmpeg，并且带 libwebp。
 
@@ -336,7 +336,7 @@ async function main() {
 
   await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length) }, () => worker()))
   await flushIndex(index)
-  const mb = (await storedBytes(join(root, "public", "art"))) / 1024 / 1024
+  const mb = (await storedBytes(join(root, "public", "__cursor", "assets", "art"))) / 1024 / 1024
   console.log(`索引已写入 ${indexPath}，当前 WebP ${mb.toFixed(1)} MB`)
   if (mb > BUDGET_MB) {
     console.warn(`已超过 ${BUDGET_MB} MB。可以改用：npm run images -- --locales zhCN --quality 70`)

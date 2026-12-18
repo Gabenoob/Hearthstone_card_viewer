@@ -12,7 +12,7 @@ let pending: Promise<ArtIndex> | null = null
 
 export function loadArtIndex(): Promise<ArtIndex> {
   if (!pending) {
-    pending = fetch("/art/index.json")
+    pending = fetch("/__cursor/assets/art/index.json")
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => normalizeArtIndex(data))
       .catch(() => emptyArtIndex())
