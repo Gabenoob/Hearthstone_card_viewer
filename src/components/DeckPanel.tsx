@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { useCatalog } from "../data/catalog"
-import { CLASS_LABELS, CLASS_ORDER, DEFAULT_HEROES, RARITY_COLORS, formatLabel } from "../labels"
+import { CLASS_COLORS, CLASS_LABELS, CLASS_ORDER, DEFAULT_HEROES, RARITY_COLORS, formatLabel } from "../labels"
 import { tileCandidates } from "../lib/art"
 import { encodeDeckCode } from "../lib/deckstring"
 import { fabledAttachments, groupDeckEntries, isFabledAttachment } from "../lib/fabled"
@@ -10,7 +10,7 @@ import { useDecks } from "../state/decks"
 import { useLocale } from "../state/locale"
 import { useToast } from "../state/toast"
 import { useCardDetail } from "./CardDetailDialog"
-import { CardArt } from "./CardArt"
+import { HeroPortrait } from "./CardArt"
 
 function rarityInk(rarity?: string): { color: string; borderColor: string } {
   const color = RARITY_COLORS[rarity || "FREE"] || "#e8e4dc"
@@ -75,14 +75,17 @@ export function DeckPanel({
   const present = index ? uniqueCards(active.cards, index) : []
   const limit = deckSizeLimit(present)
   const size = deckCardCount(active, index?.cards)
+  const progress = Math.min(100, Math.round((size / Math.max(1, limit)) * 100))
   const errors = issues.filter((issue) => issue.level === "error")
   const ready = errors.length === 0 && size === limit && size > 0
   const hero = active.heroDbfId ? index?.byDbf.get(active.heroDbfId) : undefined
+  const classColor = CLASS_COLORS[active.heroClass] || "#e6c27a"
   const runes = runeTotals(present)
   const runeSum = runes.blood + runes.frost + runes.unholy
   const rows = groupDeckEntries(active.cards, index?.cards ?? []).sort(
     (a, b) => (a.card?.cost ?? 99) - (b.card?.cost ?? 99) || (a.card?.name || "").localeCompare(b.card?.name || "", "zh-CN"),
   )
+
   const removeEntry = (dbfId: number) => {
     const card = index?.byDbf.get(dbfId)
     if (!card || !index) {
@@ -96,10 +99,12 @@ export function DeckPanel({
     }
     removeCards([card.dbfId, ...attached.map((item) => item.dbfId)])
   }
+
   const band = present.find(isBandManager)
   useEffect(() => {
     if (!band && addTarget === "side") onAddTarget("deck")
   }, [band, addTarget, onAddTarget])
+
   const canonical = useMemo(() => {
     if (!active.heroDbfId) return ""
     try {
@@ -144,31 +149,42 @@ export function DeckPanel({
   }
 
   return (
-    <aside className="deck-panel">
+    <aside className="deck-panel" style={{ ["--chip" as string]: classColor }}>
       <div className="deck-head">
         {hero && (
-          <button type="button" className="hero-portrait" onClick={() => openCard(hero.id)}>
-            <CardArt card={hero} size={256} />
+          <button type="button" className="hero-portrait" onClick={() => openCard(hero.id)} title={`查看「${nameOf(hero)}」`}>
+            <HeroPortrait card={hero} />
           </button>
         )}
         <div className="deck-head-copy">
-          <input aria-label="套牌名称" value={active.name} onChange={(event) => rename(event.target.value)} />
-          <p className="hero-line">{hero ? nameOf(hero) : "选择一位英雄"}</p>
+          <input
+            className="deck-title-input"
+            aria-label="套牌名称"
+            value={active.name}
+            onChange={(event) => rename(event.target.value)}
+          />
+          <div className="hero-meta">
+            <p className="hero-line">{hero ? nameOf(hero) : "选择一位英雄"}</p>
+            <span className={`save-state ${active.saved ? "is-saved" : "is-unsaved"}`}>
+              <i aria-hidden="true" />
+              {active.saved ? "已保存" : "未保存"}
+            </span>
+          </div>
         </div>
       </div>
-      <div className="deck-actions">
+
+      <div className="deck-actions deck-head-actions">
         <button type="button" className="btn primary" onClick={onSave}>
-          保存
+          保存套牌
         </button>
         <button type="button" className="btn ghost" onClick={onBack}>
           套牌列表
         </button>
-        <span className="hint">{active.saved ? "已保存，可从列表再次打开" : "尚未保存"}</span>
       </div>
 
       <div className="deck-controls">
         <label>
-          职业
+          <span>职业</span>
           <select value={active.heroClass} onChange={(event) => setClass(event.target.value)}>
             {CLASS_ORDER.filter((cls) => cls !== "NEUTRAL" && DEFAULT_HEROES[cls]).map((cls) => (
               <option key={cls} value={cls}>
@@ -178,7 +194,7 @@ export function DeckPanel({
           </select>
         </label>
         <label>
-          模式
+          <span>模式</span>
           <select value={active.format} onChange={(event) => setFormat(Number(event.target.value))}>
             <option value={2}>标准</option>
             <option value={1}>狂野</option>
@@ -189,39 +205,73 @@ export function DeckPanel({
       </div>
 
       {band && (
-        <div className="seg" role="group" aria-label="加入位置">
+        <div className="seg seg-full band-toggle" role="group" aria-label="加入位置">
           <button type="button" className={addTarget === "deck" ? "active" : ""} onClick={() => onAddTarget("deck")}>
             加入主牌
           </button>
           <button type="button" className={addTarget === "side" ? "active" : ""} onClick={() => onAddTarget("side")}>
-            加入乐队
+            加入乐队 ({active.sideboards.length}/3)
           </button>
         </div>
       )}
 
       <div className={`status-pill ${ready ? "ok" : errors.length ? "bad" : "mid"}`}>
-        <strong>
-          {size}/{limit}
-        </strong>
-        <span>{ready ? "可以出战" : errors.length ? "需要调整" : "还没凑满"}</span>
-        <span className="muted">{formatLabel(active.format)}</span>
+        <div className="status-top">
+          <strong className="status-count">
+            {size} <span>/ {limit}</span>
+          </strong>
+          <span className="status-label">{ready ? "可以出战" : errors.length ? "需要调整" : "还没凑满"}</span>
+          <span className="muted">{formatLabel(active.format)}</span>
+        </div>
+        <div className="status-bar" aria-hidden="true">
+          <span style={{ width: `${progress}%` }} />
+        </div>
       </div>
+
       {runeSum > 0 && (
-        <p className="rune-line">
-          符文 鲜血 {runes.blood} · 冰霜 {runes.frost} · 邪恶 {runes.unholy}
-        </p>
+        <div className="rune-line">
+          <span>符文配置</span>
+          <span className="rune-pips">
+            {Array.from({ length: runes.blood }, (_, i) => (
+              <span key={`b${i}`} className="rune-pip blood" title="鲜血符文" />
+            ))}
+            {Array.from({ length: runes.frost }, (_, i) => (
+              <span key={`f${i}`} className="rune-pip frost" title="冰霜符文" />
+            ))}
+            {Array.from({ length: runes.unholy }, (_, i) => (
+              <span key={`u${i}`} className="rune-pip unholy" title="邪恶符文" />
+            ))}
+          </span>
+          <small>
+            血{runes.blood} · 冰{runes.frost} · 邪{runes.unholy}
+          </small>
+        </div>
       )}
 
-      <div className="curve" aria-label="法力曲线">
-        {curve.map((count, cost) => (
-          <div className="curve-col" key={cost}>
-            <span className="curve-count">{count || ""}</span>
-            <div className="curve-track">
-              <div className="curve-bar" style={{ height: `${(count / curveMax) * 100}%` }} />
+      <div className="curve-box">
+        <div className="curve-head">
+          <span>法力曲线</span>
+          {size > 0 && (
+            <small>
+              均费{" "}
+              {(
+                active.cards.reduce((sum, entry) => sum + Math.max(0, index?.byDbf.get(entry.dbfId)?.cost ?? 0) * entry.count, 0) /
+                Math.max(1, active.cards.reduce((sum, entry) => sum + entry.count, 0))
+              ).toFixed(1)}
+            </small>
+          )}
+        </div>
+        <div className="curve" aria-label="法力曲线">
+          {curve.map((count, cost) => (
+            <div className={`curve-col${count > 0 ? " has-val" : ""}`} key={cost}>
+              <span className="curve-count">{count || ""}</span>
+              <div className="curve-track">
+                <div className="curve-bar" style={{ height: `${(count / curveMax) * 100}%` }} />
+              </div>
+              <span className="curve-label">{cost === 7 ? "7+" : cost}</span>
             </div>
-            <span className="curve-label">{cost === 7 ? "7+" : cost}</span>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
       {issues.length > 0 && (
@@ -234,27 +284,33 @@ export function DeckPanel({
         </ul>
       )}
 
-      <div className="deck-actions">
-        {errors.length > 0 && index && (
-          <button
-            type="button"
-            className="btn ghost"
-            onClick={() => setCards(pruneDeck(active, index))}
-          >
-            移除不符卡牌
-          </button>
-        )}
-        <button type="button" className="btn ghost" onClick={clearCards}>
-          清空
-        </button>
+      <div className="deck-list-head">
+        <span>套牌清单</span>
+        <div className="deck-list-tools">
+          {errors.length > 0 && index && (
+            <button type="button" className="text-btn warn" onClick={() => setCards(pruneDeck(active, index))}>
+              移除不符卡牌
+            </button>
+          )}
+          {rows.length > 0 && (
+            <button type="button" className="text-btn" onClick={clearCards}>
+              清空
+            </button>
+          )}
+        </div>
       </div>
 
       <ol className="deck-list">
-        {rows.length === 0 && <li className="empty">从左侧把卡牌加进来。</li>}
+        {rows.length === 0 && <li className="empty">从左侧卡牌列表中点击「+ 加入」构筑套牌。</li>}
         {rows.map(({ entry, card, attachments }) => (
           <li key={entry.dbfId} className={attachments.length > 0 ? "has-fabled" : undefined}>
             <div className="deck-line">
-              <button type="button" className="deck-row" onClick={() => card && openCard(card.id)}>
+              <button
+                type="button"
+                className="deck-row"
+                onClick={() => card && openCard(card.id)}
+                title={card ? `查看「${nameOf(card)}」详情` : undefined}
+              >
                 <span className="mana-gem">{card?.cost ?? "?"}</span>
                 <span className="deck-name" style={rarityInk(card?.rarity)}>
                   {card ? nameOf(card) : `未知卡牌 #${entry.dbfId}`}
@@ -262,7 +318,7 @@ export function DeckPanel({
                 <DeckTile id={card?.id} />
               </button>
               <span className="qty">
-                <button type="button" onClick={() => removeEntry(entry.dbfId)} aria-label="减少一张">
+                <button type="button" onClick={() => removeEntry(entry.dbfId)} aria-label="减少一张" title="减少一张">
                   −
                 </button>
                 <b>{entry.count}</b>
@@ -279,7 +335,10 @@ export function DeckPanel({
                       onClick={() => item.card && openCard(item.card.id)}
                     >
                       <span className="mana-gem">{item.card?.cost ?? "?"}</span>
-                      <span className="deck-name" style={rarityInk(item.card && isFabledAttachment(item.card) ? "LEGENDARY" : item.card?.rarity)}>
+                      <span
+                        className="deck-name"
+                        style={rarityInk(item.card && isFabledAttachment(item.card) ? "LEGENDARY" : item.card?.rarity)}
+                      >
                         {item.card ? nameOf(item.card) : `#${item.entry.dbfId}`}
                       </span>
                       <DeckTile id={item.card?.id} />
@@ -294,8 +353,11 @@ export function DeckPanel({
 
       {(band || active.sideboards.length > 0) && (
         <section className="sideboard">
-          <h3>乐队 / 副牌</h3>
-          {active.sideboards.length === 0 && <p className="hint">点「加入乐队」，再从左侧选择最多 3 张牌。</p>}
+          <div className="sideboard-head">
+            <h3>乐队 / 副牌</h3>
+            <span>{active.sideboards.length} / 3</span>
+          </div>
+          {active.sideboards.length === 0 && <p className="hint">切换至「加入乐队」，再从左侧选择最多 3 张牌。</p>}
           <ul>
             {active.sideboards.map((entry) => {
               const card = index?.byDbf.get(entry.dbfId)
@@ -316,39 +378,41 @@ export function DeckPanel({
         </section>
       )}
 
-      <label className="filter-block code-box">
-        <span>牌组代码</span>
-        <textarea
-          rows={3}
-          value={code}
-          spellCheck={false}
-          onChange={(event) => {
-            onCodeDirty(true)
-            onCode(event.target.value)
-          }}
-        />
-      </label>
-      <div className="deck-actions">
-        <button type="button" className="btn primary" onClick={onImport}>
-          载入
-        </button>
-        <button type="button" className="btn" onClick={copyCode}>
-          复制
-        </button>
-        {codeDirty && (
-          <button
-            type="button"
-            className="btn ghost"
-            onClick={() => {
-              onCodeDirty(false)
-              onCode(canonical)
+      <div className="code-section">
+        <label className="filter-block code-box">
+          <span className="filter-label">牌组代码（Deckstring）</span>
+          <textarea
+            rows={3}
+            value={code}
+            spellCheck={false}
+            placeholder="粘贴官方牌组代码，或从当前套牌复制…"
+            onChange={(event) => {
+              onCodeDirty(true)
+              onCode(event.target.value)
             }}
-          >
-            还原
+          />
+        </label>
+        <div className="deck-actions">
+          <button type="button" className="btn primary" onClick={onImport}>
+            载入代码
           </button>
-        )}
+          <button type="button" className="btn" onClick={copyCode}>
+            复制代码
+          </button>
+          {codeDirty && (
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => {
+                onCodeDirty(false)
+                onCode(canonical)
+              }}
+            >
+              还原
+            </button>
+          )}
+        </div>
       </div>
-
     </aside>
   )
 }

@@ -20,7 +20,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div className="toasts" aria-live="polite">
         {toasts.map((toast) => (
           <div className="toast" key={toast.id}>
-            {toast.text}
+            <span className="toast-dot" aria-hidden="true" />
+            <span>{toast.text}</span>
           </div>
         ))}
       </div>
