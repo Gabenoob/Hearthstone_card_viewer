@@ -4,7 +4,8 @@ import { primaryText } from "./text"
 /**
  * Deck-building companions for Fabled / 奇闻 cards.
  * Confirmed against a real Standard deck code for 高山之王穆拉丁, which encodes
- * the hammer and Avatar Form as their own cards inside the 30.
+ * the hammer and Avatar Form as their own cards inside the 30 — companions count
+ * toward the deck total like any other card.
  * Generated upgrades (强化后的地标、后续传送门) are not part of the package.
  */
 const FABLED_ATTACHMENTS: Record<string, readonly string[]> = {
@@ -117,24 +118,9 @@ export function groupDeckEntries(entries: DeckEntry[], cards: Iterable<Card>): D
     }))
 }
 
-/** Copies that occupy a deck slot. Attached cards nested under a Fabled main do not. */
-export function countedCopies(entries: DeckEntry[], cards: Iterable<Card>): number {
-  const list = [...cards]
-  const byDbf = new Map<number, Card>()
-  for (const card of list) byDbf.set(card.dbfId, card)
-  const mains = new Set<string>()
-  for (const entry of entries) {
-    const card = byDbf.get(entry.dbfId)
-    if (card && entry.count > 0 && isFabledMain(card)) mains.add(card.id)
-  }
-  let total = 0
-  for (const entry of entries) {
-    const card = byDbf.get(entry.dbfId)
-    const owner = card ? fabledOwnerId(card.id) : null
-    if (owner && mains.has(owner)) continue
-    total += entry.count
-  }
-  return total
+/** Total copies in the deck list, including Fabled companions. */
+export function countedCopies(entries: DeckEntry[], _cards?: Iterable<Card>): number {
+  return entries.reduce((sum, entry) => sum + entry.count, 0)
 }
 
 export function packageAddition(card: Card, entries: DeckEntry[], cards: Iterable<Card>): Card[] {
