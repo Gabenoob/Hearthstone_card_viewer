@@ -6,6 +6,7 @@ import {
   markArt,
   normalizeArtIndex,
   renderCandidates,
+  tileCandidates,
   tileSrc,
   unmarkArt,
 } from "./art"
@@ -29,6 +30,10 @@ describe("local card art", () => {
       "https://art.hearthstonejson.com/v1/render/latest/enUS/256x/CS1_113.png",
     ])
     expect(tileSrc("CS1_113", index)).toBe("/art/tiles/CS1_113.webp")
+    expect(tileCandidates("CS1_113", index)).toEqual([
+      "/art/tiles/CS1_113.webp",
+      "https://art.hearthstonejson.com/v1/tiles/CS1_113.png",
+    ])
   })
 
   it("uses the other downloaded size when the requested size is missing", () => {

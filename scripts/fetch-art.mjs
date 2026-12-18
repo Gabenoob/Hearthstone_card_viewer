@@ -16,7 +16,7 @@ import {
   remoteRenderUrl,
   remoteTileUrl,
   unmarkArt,
-} from "../src/lib/art.ts"
+} from "../src/lib/art-index.mjs"
 
 const execFileAsync = promisify(execFile)
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")

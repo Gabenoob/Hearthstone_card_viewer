@@ -1,7 +1,7 @@
-import { useEffect, useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useCatalog } from "../data/catalog"
 import { CLASS_LABELS, CLASS_ORDER, DEFAULT_HEROES, RARITY_COLORS, formatLabel } from "../labels"
-import { tileSrc } from "../lib/art"
+import { tileCandidates } from "../lib/art"
 import { encodeDeckCode } from "../lib/deckstring"
 import { fabledAttachments, groupDeckEntries, isFabledAttachment } from "../lib/fabled"
 import { deckCardCount, deckSizeLimit, isBandManager, pruneDeck, runeTotals, uniqueCards, validateDeck } from "../lib/rules"
@@ -19,9 +19,19 @@ function rarityInk(rarity?: string): { color: string; borderColor: string } {
 
 function DeckTile({ id }: { id?: string }) {
   const { ready, index } = useArt()
+  const [stage, setStage] = useState(0)
+  const [seen, setSeen] = useState(id ?? "")
+  if ((id ?? "") !== seen) {
+    setSeen(id ?? "")
+    setStage(0)
+  }
   if (!id) return null
-  const src = ready ? tileSrc(id, index) : ""
-  return <span className="deck-tile" style={src ? { backgroundImage: `url("${src}")` } : undefined} aria-hidden />
+  const src = ready ? tileCandidates(id, index)[stage] : ""
+  return (
+    <span className="deck-tile" aria-hidden>
+      {src && <img alt="" src={src} draggable={false} onError={() => setStage((current) => current + 1)} />}
+    </span>
+  )
 }
 
 export function DeckPanel({
