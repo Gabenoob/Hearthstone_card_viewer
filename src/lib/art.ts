@@ -48,7 +48,7 @@ export function hasArt(index: ArtIndex | null | undefined, id: string, key: ArtB
 }
 
 export function localRenderPath(id: string, lang: ArtLang, size: ArtSize): string {
-  return `/art/render/${lang}/${size}x/${id}.png`
+  return `/art/render/${lang}/${size}x/${id}.webp`
 }
 
 export function remoteRenderUrl(id: string, lang: ArtLang, size: ArtSize): string {
@@ -56,19 +56,20 @@ export function remoteRenderUrl(id: string, lang: ArtLang, size: ArtSize): strin
 }
 
 export function localTilePath(id: string): string {
-  return `/art/tiles/${id}.png`
+  return `/art/tiles/${id}.webp`
 }
 
 export function remoteTileUrl(id: string): string {
   return `https://art.hearthstonejson.com/v1/tiles/${id}.png`
 }
 
-function localRender(id: string, locale: Locale, size: ArtSize, index: ArtIndex | null): string | null {
+function localRenders(id: string, locale: Locale, size: ArtSize, index: ArtIndex | null): string[] {
   const lang = artLang(locale)
-  if (hasArt(index, id, artBitKey(lang, size))) return localRenderPath(id, lang, size)
   const other: ArtSize = size === 256 ? 512 : 256
-  if (hasArt(index, id, artBitKey(lang, other))) return localRenderPath(id, lang, other)
-  return null
+  const urls: string[] = []
+  if (hasArt(index, id, artBitKey(lang, size))) urls.push(localRenderPath(id, lang, size))
+  if (hasArt(index, id, artBitKey(lang, other))) urls.push(localRenderPath(id, lang, other))
+  return urls
 }
 
 export function renderCandidates(id: string, locale: Locale, size: ArtSize, index: ArtIndex | null): string[] {
@@ -78,7 +79,7 @@ export function renderCandidates(id: string, locale: Locale, size: ArtSize, inde
     if (url && !urls.includes(url)) urls.push(url)
   }
   for (const loc of order) {
-    push(localRender(id, loc, size, index))
+    for (const url of localRenders(id, loc, size, index)) push(url)
     push(remoteRenderUrl(id, artLang(loc), size))
   }
   return urls

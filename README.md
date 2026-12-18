@@ -18,14 +18,15 @@ npm run preview # http://127.0.0.1:4173
 
 ## 本地图片
 
-`npm run images` 按当前 `public/data/catalog.json` 把渲染图和套牌条图写到 `public/art/`。这个目录不进 git。已下载的文件会跳过，中断后重跑即可续传。
+`npm run images` 需要本机的 `ffmpeg`（含 libwebp）。它按当前 `public/data/catalog.json` 下载图片，转成 WebP 后写到 `public/art/`。这个目录不进 git。已有的 WebP 会跳过，中断后重跑即可续传。
 
-页面优先用本地文件。某张卡还没下载，或这种语言没有图，就继续用远程地址。同一语言只下载了其中一种尺寸时，另一种尺寸会用已有的那张。
+默认是中文和英文的 256 宽渲染，外加套牌条图，质量 75。按 49 张卡的抽样，全目录大约 340 MB，低于 400 MB。页面上的 512 槽位会直接用这张 256。不要加 `--sizes 512`，那会把体积拉过 400 MB。
 
-全量（中文、英文、256、512、条图）大约 13 GB。只要中文 256 和条图：
+页面优先用本地文件。某张卡还没下载，或这种语言没有图，就继续用远程地址。
 
 ```bash
-npm run images -- --locales zhCN --sizes 256
+npm run images
+npm run images -- --locales zhCN --quality 70   # 只要中文，大约 180 MB
 ```
 
 其他选项见 `npm run images -- --help`。
