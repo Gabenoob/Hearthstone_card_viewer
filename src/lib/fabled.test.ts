@@ -37,8 +37,8 @@ describe("fabled packages", () => {
     const decoded = decodeDeckCode(MURADIN_DECK)
     expect(encodeDeckCode(decoded)).toBe(MURADIN_DECK)
     expect(decoded.cards.reduce((sum, entry) => sum + entry.count, 0)).toBe(30)
-    expect(countedCopies(decoded.cards, index.cards)).toBe(28)
-    expect(deckCardCount({ cards: decoded.cards }, index.cards)).toBe(28)
+    expect(countedCopies(decoded.cards, index.cards)).toBe(30)
+    expect(deckCardCount({ cards: decoded.cards }, index.cards)).toBe(30)
     const ids = decoded.cards.map((entry) => index.byDbf.get(entry.dbfId)?.id)
     expect(ids).toContain("TIME_209")
     expect(ids).toContain("TIME_209t")
@@ -65,16 +65,20 @@ describe("fabled packages", () => {
     expect(issues.filter((issue) => issue.level === "error" && /穆拉丁|战锤|天神下凡/.test(issue.message))).toEqual([])
   })
 
-  it("counts a Fabled package as one card", () => {
+  it("counts Fabled companions toward the deck total", () => {
     const added = packageAddition(muradin, [], index.cards)
     expect(added.map((card) => card.id)).toEqual(["TIME_209", "TIME_209t", "TIME_209t2"])
     const packaged = deck({ cards: added.map((card) => ({ dbfId: card.dbfId, count: 1 })) })
-    expect(deckCardCount(packaged, index.cards)).toBe(1)
+    expect(deckCardCount(packaged, index.cards)).toBe(3)
     expect(canAdd(muradin, deck(), index).ok).toBe(true)
-    const roomForOne = deck({
-      cards: Array.from({ length: 29 }, (_, i) => ({ dbfId: 9000 + i, count: 1 })),
+    const roomForPackage = deck({
+      cards: Array.from({ length: 27 }, (_, i) => ({ dbfId: 9000 + i, count: 1 })),
     })
-    expect(canAdd(muradin, roomForOne, index).ok).toBe(true)
+    expect(canAdd(muradin, roomForPackage, index).ok).toBe(true)
+    const tooTight = deck({
+      cards: Array.from({ length: 28 }, (_, i) => ({ dbfId: 9000 + i, count: 1 })),
+    })
+    expect(canAdd(muradin, tooTight, index).reason).toMatch(/已满/)
     const full = deck({
       cards: Array.from({ length: 30 }, (_, i) => ({ dbfId: 9000 + i, count: 1 })),
     })
@@ -100,17 +104,23 @@ describe("fabled packages", () => {
     ])
   })
 
-  it("counts the Rafaam package as one card inside a 40-card deck", () => {
+  it("counts the Rafaam package toward the 40-card deck total", () => {
     const rafaam = index.byId.get("TIME_005") as Card
     const added = packageAddition(rafaam, [], index.cards)
     expect(added).toHaveLength(10)
-    expect(deckCardCount({ cards: added.map((card) => ({ dbfId: card.dbfId, count: 1 })) }, index.cards)).toBe(1)
-    const almostFull = deck({
+    expect(deckCardCount({ cards: added.map((card) => ({ dbfId: card.dbfId, count: 1 })) }, index.cards)).toBe(10)
+    const roomForPackage = deck({
       heroClass: "WARLOCK",
       heroDbfId: 893,
-      cards: Array.from({ length: 39 }, (_, i) => ({ dbfId: 8000 + i, count: 1 })),
+      cards: Array.from({ length: 30 }, (_, i) => ({ dbfId: 8000 + i, count: 1 })),
     })
-    expect(canAdd(rafaam, almostFull, index).ok).toBe(true)
+    expect(canAdd(rafaam, roomForPackage, index).ok).toBe(true)
+    const tooTight = deck({
+      heroClass: "WARLOCK",
+      heroDbfId: 893,
+      cards: Array.from({ length: 31 }, (_, i) => ({ dbfId: 8000 + i, count: 1 })),
+    })
+    expect(canAdd(rafaam, tooTight, index).reason).toMatch(/已满/)
     const full = deck({
       heroClass: "WARLOCK",
       heroDbfId: 893,

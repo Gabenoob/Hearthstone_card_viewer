@@ -1,4 +1,5 @@
-import { mkdir, writeFile } from "node:fs/promises"
+import { createHash } from "node:crypto"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { pinyin } from "pinyin-pro"
@@ -320,6 +321,55 @@ for (const card of kept.values()) {
 }
 wires.sort((a, b) => a.d - b.d)
 
+function fingerprint(cards) {
+  return createHash("sha256").update(JSON.stringify(cards)).digest("hex")
+}
+
+function summarizeChanges(previousCards, nextCards) {
+  const prev = new Map((previousCards || []).map((card) => [card.d, card]))
+  const next = new Map(nextCards.map((card) => [card.d, card]))
+  const added = []
+  const removed = []
+  const changed = []
+  for (const [dbf, card] of next) {
+    const old = prev.get(dbf)
+    if (!old) {
+      added.push(card.n || card.i)
+      continue
+    }
+    const fields = ["c", "a", "h", "u", "n", "t", "r", "s", "k", "m", "ss", "rc"]
+    const diffs = fields.filter((key) => JSON.stringify(old[key] ?? null) !== JSON.stringify(card[key] ?? null))
+    if (diffs.length) {
+      const bits = diffs.map((key) => `${key}:${old[key] ?? "∅"}→${card[key] ?? "∅"}`).join(", ")
+      changed.push(`${card.n || card.i} (${bits})`)
+    }
+  }
+  for (const [dbf, card] of prev) {
+    if (!next.has(dbf)) removed.push(card.n || card.i)
+  }
+  return { added, removed, changed }
+}
+
+const outPath = join(root, "public", "data", "catalog.json")
+let previous = null
+try {
+  previous = JSON.parse(await readFile(outPath, "utf8"))
+} catch {
+  previous = null
+}
+
+const nextHash = fingerprint(wires)
+const prevHash = previous?.cards ? fingerprint(previous.cards) : null
+const sameCards = prevHash === nextHash
+const sameSource = previous?.sourceModified === lastModified && previous?.source === ZH_URL
+
+if (sameCards && sameSource && previous) {
+  console.log(`catalog unchanged (${wires.length} cards, source ${lastModified})`)
+  console.log("skip write:", outPath)
+  process.exit(0)
+}
+
+const summary = summarizeChanges(previous?.cards, wires)
 const catalog = {
   generatedAt: new Date().toISOString(),
   sourceModified: lastModified,
@@ -328,7 +378,6 @@ const catalog = {
   cards: wires,
 }
 
-const outPath = join(root, "public", "data", "catalog.json")
 await mkdir(dirname(outPath), { recursive: true })
 await writeFile(outPath, JSON.stringify(catalog))
 
@@ -338,4 +387,25 @@ console.log(
   `wrote ${wires.length} cards (${collectible} collectible) -> ${outPath}`,
 )
 console.log("source modified:", lastModified)
+if (summary.added.length) console.log(`added (${summary.added.length}):`, summary.added.slice(0, 20).join("、"))
+if (summary.removed.length) console.log(`removed (${summary.removed.length}):`, summary.removed.slice(0, 20).join("、"))
+if (summary.changed.length) console.log(`changed (${summary.changed.length}):`, summary.changed.slice(0, 20).join("；"))
 console.log("罗宁 pinyin:", rhonin?.py, "ini:", rhonin?.ini, "en:", rhonin?.e)
+
+const summaryPath = process.env.GITHUB_STEP_SUMMARY
+if (summaryPath) {
+  const lines = [
+    "## Card catalog refresh",
+    "",
+    `- Source-Modified: \`${lastModified || "unknown"}\``,
+    `- Cards: ${wires.length} (${collectible} collectible)`,
+    `- Added: ${summary.added.length}`,
+    `- Removed: ${summary.removed.length}`,
+    `- Changed: ${summary.changed.length}`,
+    "",
+  ]
+  if (summary.changed.length) {
+    lines.push("### Notable changes", ...summary.changed.slice(0, 40).map((item) => `- ${item}`), "")
+  }
+  await writeFile(summaryPath, `${lines.join("\n")}\n`, { flag: "a" })
+}

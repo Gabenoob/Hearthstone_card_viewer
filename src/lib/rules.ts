@@ -274,7 +274,8 @@ export function canAdd(
     const expanded = resolveEntries(deck.cards, lookup)
     const limit = deckSizeLimit([...expanded, card, ...incoming])
     const size = countedCopies(deck.cards, lookup.byDbf.values())
-    if (size + 1 > limit) return { ok: false, reason: `套牌已满（${limit} 张）` }
+    const adding = 1 + incoming.length
+    if (size + adding > limit) return { ok: false, reason: `套牌已满（${limit} 张）` }
   }
 
   const after = [...present, card, ...incoming]
