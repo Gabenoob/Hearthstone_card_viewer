@@ -8,7 +8,7 @@ import { useDecks } from "../state/decks"
 import { useLocale } from "../state/locale"
 import { useToast } from "../state/toast"
 import { useCardDetail } from "./CardDetailDialog"
-import { CardArt, cardTile } from "./CardArt"
+import { HeroPortrait, cardTile } from "./CardArt"
 
 function rarityInk(rarity?: string): { color: string; borderColor: string } {
   const color = RARITY_COLORS[rarity || "FREE"] || "#e8e4dc"
@@ -139,7 +139,7 @@ export function DeckPanel({
       <div className="deck-head">
         {hero && (
           <button type="button" className="hero-portrait" onClick={() => openCard(hero.id)} title={`查看「${nameOf(hero)}」`}>
-            <CardArt card={hero} size={256} />
+            <HeroPortrait card={hero} />
           </button>
         )}
         <div className="deck-head-copy">

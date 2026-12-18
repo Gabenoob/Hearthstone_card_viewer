@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { CLASS_COLORS, RARITY_COLORS } from "../labels"
 import type { Card, Locale } from "../types"
 import { useLocale } from "../state/locale"
+import { ClassIcon } from "./ClassIcon"
 
 export function cardImage(id: string, locale: Locale, size: 256 | 512): string {
   const lang = locale === "en" ? "enUS" : "zhCN"
@@ -10,6 +11,35 @@ export function cardImage(id: string, locale: Locale, size: 256 | 512): string {
 
 export function cardTile(id: string): string {
   return `https://art.hearthstonejson.com/v1/tiles/${id}.png`
+}
+
+export function cardPortrait(id: string): string {
+  return `https://art.hearthstonejson.com/v1/256x/${id}.jpg`
+}
+
+export function HeroPortrait({ card }: { card: Card }) {
+  const { nameOf } = useLocale()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => setFailed(false), [card.id])
+
+  if (failed) {
+    return (
+      <span className="hero-portrait-fallback" aria-hidden="true">
+        <ClassIcon cls={card.cardClass} />
+      </span>
+    )
+  }
+
+  return (
+    <img
+      className="hero-portrait-img"
+      alt={nameOf(card)}
+      src={cardPortrait(card.id)}
+      loading="eager"
+      decoding="async"
+      onError={() => setFailed(true)}
+    />
+  )
 }
 
 export function CardArt({ card, size }: { card: Card; size: 256 | 512 }) {
