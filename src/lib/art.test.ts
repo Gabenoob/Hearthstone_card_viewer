@@ -12,44 +12,38 @@ import {
 } from "./art"
 
 describe("local card art", () => {
-  it("uses the remote render when nothing has been downloaded", () => {
-    expect(renderCandidates("CS1_113", "zh", 256, null)).toEqual([
-      "https://art.hearthstonejson.com/v1/render/latest/zhCN/256x/CS1_113.png",
-      "https://art.hearthstonejson.com/v1/render/latest/enUS/256x/CS1_113.png",
-    ])
-    expect(tileSrc("CS1_113", null)).toBe("https://art.hearthstonejson.com/v1/tiles/CS1_113.png")
+  it("does not fall back to the remote render when nothing has been downloaded", () => {
+    expect(renderCandidates("CS1_113", "zh", 256, null)).toEqual([])
+    expect(tileCandidates("CS1_113", null)).toEqual([])
+    expect(tileSrc("CS1_113", null)).toBeUndefined()
   })
 
-  it("prefers a local file in the current language, then the remote file", () => {
+  it("only returns local files for the current language", () => {
     const index = emptyArtIndex()
     markArt(index, "CS1_113", "zhCN:256")
     markArt(index, "CS1_113", "tile")
     expect(renderCandidates("CS1_113", "zh", 256, index)).toEqual([
       "/__cursor/assets/art/render/zhCN/256x/CS1_113.webp",
-      "https://art.hearthstonejson.com/v1/render/latest/zhCN/256x/CS1_113.png",
-      "https://art.hearthstonejson.com/v1/render/latest/enUS/256x/CS1_113.png",
     ])
     expect(tileSrc("CS1_113", index)).toBe("/__cursor/assets/art/tiles/CS1_113.webp")
-    expect(tileCandidates("CS1_113", index)).toEqual([
-      "/__cursor/assets/art/tiles/CS1_113.webp",
-      "https://art.hearthstonejson.com/v1/tiles/CS1_113.png",
-    ])
+    expect(tileCandidates("CS1_113", index)).toEqual(["/__cursor/assets/art/tiles/CS1_113.webp"])
   })
 
   it("uses the other downloaded size when the requested size is missing", () => {
     const index = emptyArtIndex()
     markArt(index, "HERO_01", "zhCN:512")
-    expect(renderCandidates("HERO_01", "zh", 256, index)[0]).toBe("/__cursor/assets/art/render/zhCN/512x/HERO_01.webp")
+    expect(renderCandidates("HERO_01", "zh", 256, index)[0]).toBe(
+      "/__cursor/assets/art/render/zhCN/512x/HERO_01.webp",
+    )
   })
 
-  it("tries the other local size before the remote render", () => {
+  it("tries both local sizes without adding a remote URL", () => {
     const index = emptyArtIndex()
     markArt(index, "HERO_01", "zhCN:256")
     markArt(index, "HERO_01", "zhCN:512")
-    expect(renderCandidates("HERO_01", "zh", 512, index).slice(0, 3)).toEqual([
+    expect(renderCandidates("HERO_01", "zh", 512, index)).toEqual([
       "/__cursor/assets/art/render/zhCN/512x/HERO_01.webp",
       "/__cursor/assets/art/render/zhCN/256x/HERO_01.webp",
-      "https://art.hearthstonejson.com/v1/render/latest/zhCN/512x/HERO_01.png",
     ])
   })
 
@@ -57,9 +51,9 @@ describe("local card art", () => {
     const index = emptyArtIndex()
     markArt(index, "EX1_350", "zhCN:512")
     markArt(index, "EX1_350", "enUS:512")
-    expect(renderCandidates("EX1_350", "en", 512, index).slice(0, 2)).toEqual([
+    expect(renderCandidates("EX1_350", "en", 512, index)).toEqual([
       "/__cursor/assets/art/render/enUS/512x/EX1_350.webp",
-      "https://art.hearthstonejson.com/v1/render/latest/enUS/512x/EX1_350.png",
+      "/__cursor/assets/art/render/zhCN/512x/EX1_350.webp",
     ])
   })
 

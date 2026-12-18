@@ -4,8 +4,6 @@ import {
   hasArt,
   localRenderPath,
   localTilePath,
-  remoteRenderUrl,
-  remoteTileUrl,
   type ArtIndex,
   type ArtSize,
 } from "./art-index.mjs"
@@ -48,16 +46,15 @@ export function renderCandidates(id: string, locale: Locale, size: ArtSize, inde
   }
   for (const loc of order) {
     for (const url of localRenders(id, loc, size, index)) push(url)
-    push(remoteRenderUrl(id, artLang(loc), size))
   }
   return urls
 }
 
 export function tileCandidates(id: string, index: ArtIndex | null): string[] {
-  if (hasArt(index, id, "tile")) return [localTilePath(id), remoteTileUrl(id)]
-  return [remoteTileUrl(id)]
+  if (hasArt(index, id, "tile")) return [localTilePath(id)]
+  return []
 }
 
-export function tileSrc(id: string, index: ArtIndex | null): string {
+export function tileSrc(id: string, index: ArtIndex | null): string | undefined {
   return tileCandidates(id, index)[0]
 }
