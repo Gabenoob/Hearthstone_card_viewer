@@ -184,16 +184,7 @@ export function Filters({
 
         {!hideClass && (
           <div className="filter-block">
-            <div className="filter-label-row">
-              <span className="filter-label">职业</span>
-              <button
-                type="button"
-                className={value.cls === "" ? "mini-pill active" : "mini-pill"}
-                onClick={() => patch({ cls: "" })}
-              >
-                全部
-              </button>
-            </div>
+            <span className="filter-label">职业</span>
             <div className="chips class-grid">
               {CLASS_ORDER.map((cls) => (
                 <button
@@ -214,16 +205,7 @@ export function Filters({
         )}
 
         <div className="filter-block">
-          <div className="filter-label-row">
-            <span className="filter-label">法力值消耗</span>
-            <button
-              type="button"
-              className={value.cost === null ? "mini-pill active" : "mini-pill"}
-              onClick={() => patch({ cost: null })}
-            >
-              任意
-            </button>
-          </div>
+          <span className="filter-label">法力值消耗</span>
           <div className="mana-row" role="group" aria-label="法力值筛选">
             {Array.from({ length: 11 }, (_, cost) => (
               <ManaCrystal

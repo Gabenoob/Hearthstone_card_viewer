@@ -660,13 +660,6 @@ footer {
   margin: 0;
 }
 
-.filter-label-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .filter-label,
 .filters .hint,
 .hint {
@@ -674,28 +667,6 @@ footer {
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.04em;
-}
-
-.mini-pill {
-  border: 1px solid var(--line-subtle);
-  background: rgba(0, 0, 0, 0.25);
-  color: var(--muted);
-  border-radius: 999px;
-  padding: 2px 9px;
-  font-size: 0.74rem;
-  transition: all 0.15s var(--ease);
-}
-
-.mini-pill:hover {
-  color: var(--cream);
-  border-color: var(--line);
-}
-
-.mini-pill.active {
-  background: rgba(235, 208, 143, 0.2);
-  border-color: var(--gold);
-  color: var(--gold-bright);
-  font-weight: 600;
 }
 
 /* Search & Inputs */
