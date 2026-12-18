@@ -12,11 +12,16 @@ export function CardDetailProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!cardId) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setCardId(null)
     }
     window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener("keydown", onKey)
+    }
   }, [cardId])
 
   return (
@@ -31,14 +36,31 @@ export function CardDetailProvider({ children }: { children: ReactNode }) {
             aria-label="卡牌详情"
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <button type="button" className="modal-close" onClick={() => setCardId(null)}>
-              关闭
-            </button>
-            <CardDetailArticle cardId={cardId} onOpenCard={setCardId} />
+            <div className="modal-topbar">
+              <span className="modal-hint">
+                按 <kbd>ESC</kbd> 关闭
+              </span>
+              <button type="button" className="modal-close" aria-label="关闭弹窗" onClick={() => setCardId(null)}>
+                <CloseIcon />
+              </button>
+            </div>
+            <CardDetailArticle
+              cardId={cardId}
+              onOpenCard={setCardId}
+              onCloseModal={() => setCardId(null)}
+            />
           </div>
         </div>
       )}
     </DetailContext.Provider>
+  )
+}
+
+function CloseIcon() {
+  return (
+    <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+      <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+    </svg>
   )
 }
 

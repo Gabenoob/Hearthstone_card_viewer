@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from "react"
+import { cardTile } from "../components/CardArt"
 import { CardBrowser } from "../components/CardBrowser"
+import { ClassIcon } from "../components/ClassIcon"
 import { DeckPanel } from "../components/DeckPanel"
 import { useCatalog } from "../data/catalog"
 import { decodeDeckCode } from "../lib/deckstring"
 import { packageAddition } from "../lib/fabled"
 import { defaultFilters } from "../lib/search"
 import { canAdd, canAddSideboard, deckCardCount, deckSizeLimit, inDeckBuilderPool, isBandManager, matchesClassFilter, uniqueCards } from "../lib/rules"
-import { CLASS_COLORS, CLASS_LABELS, CLASS_ORDER, classLabel, formatLabel } from "../labels"
+import { CLASS_COLORS, CLASS_LABELS, CLASS_ORDER, DEFAULT_HEROES, classLabel, formatLabel } from "../labels"
 import type { Card, Filters } from "../types"
 import { useDecks } from "../state/decks"
+import { useLocale } from "../state/locale"
 import { useToast } from "../state/toast"
 
 let memory = { ...defaultFilters(), cls: "" }
@@ -17,6 +20,7 @@ type Stage = "library" | "class" | "build"
 
 export function DeckPage() {
   const { index } = useCatalog()
+  const { nameOf } = useLocale()
   const toast = useToast()
   const { decks, active, select, createDeck, deleteActive, deleteDeck, chooseClass, saveActive, renameDeck, addCards, addSide, applyImport } =
     useDecks()
@@ -111,8 +115,11 @@ export function DeckPage() {
     return (
       <div className="page">
         <header className="page-intro">
-          <h1>套牌构筑</h1>
-          <p>先打开一套已保存的牌，或新建一套。新建时先定标准或狂野，再选职业。</p>
+          <div className="page-intro-copy">
+            <h1>套牌构筑</h1>
+            <p>管理本地保存的套牌，或新建一套构筑。支持标准 / 狂野校验与官方牌组代码导入导出。</p>
+          </div>
+          {listed.length > 0 && <span className="intro-stat">共 {listed.length} 套牌组</span>}
         </header>
         <div className="library">
           <button
@@ -123,35 +130,72 @@ export function DeckPage() {
               setStage("class")
             }}
           >
+            <span className="new-deck-plus" aria-hidden="true">
+              +
+            </span>
             <strong>新建套牌</strong>
-            <span>选择模式和职业后开始构筑</span>
+            <span>选择模式与职业开始构筑</span>
           </button>
           {listed.map((deck) => {
             const present = index ? uniqueCards(deck.cards, index) : []
             const count = deckCardCount(deck, index?.cards)
             const limit = deckSizeLimit(present)
+            const pct = Math.min(100, Math.round((count / Math.max(1, limit)) * 100))
+            const classColor = CLASS_COLORS[deck.heroClass] || "#e6c27a"
+            const hero = deck.heroDbfId ? index?.byDbf.get(deck.heroDbfId) : undefined
             return (
-              <article className="library-card" key={deck.id}>
-                <input aria-label="套牌名称" value={deck.name} onChange={(event) => renameDeck(deck.id, event.target.value)} />
-                <p>
-                  {classLabel(deck.heroClass)} · {formatLabel(deck.format)} · {count}/{limit}
-                  {!deck.saved && <em> 未保存</em>}
-                </p>
-                <div className="deck-actions">
-                  <button
-                    type="button"
-                    className="btn primary"
-                    onClick={() => {
-                      select(deck.id)
-                      setCardPool("all")
-                      setStage("build")
-                    }}
-                  >
-                    编辑
-                  </button>
-                  <button type="button" className="btn ghost" onClick={() => deleteDeck(deck.id)}>
-                    删除
-                  </button>
+              <article
+                className="library-card saved"
+                key={deck.id}
+                style={{ ["--chip" as string]: classColor }}
+              >
+                <div
+                  className="library-card-banner"
+                  style={hero ? { backgroundImage: `url("${cardTile(hero.id)}")` } : undefined}
+                >
+                  <span className="library-class-tag">
+                    <i>
+                      <ClassIcon cls={deck.heroClass} />
+                    </i>
+                    {classLabel(deck.heroClass)}
+                  </span>
+                  <span className="library-format-tag">{formatLabel(deck.format)}</span>
+                </div>
+                <div className="library-card-body">
+                  <input
+                    className="library-name-input"
+                    aria-label="套牌名称"
+                    value={deck.name}
+                    onChange={(event) => renameDeck(deck.id, event.target.value)}
+                  />
+                  <div className="library-progress-row">
+                    <span className="library-count">
+                      <strong>{count}</strong> / {limit} 张
+                    </span>
+                    {!deck.saved && <span className="unsaved-pill">未保存</span>}
+                  </div>
+                  <div className="mini-progress" aria-hidden="true">
+                    <span
+                      className={count === limit && count > 0 ? "is-full" : ""}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <div className="deck-actions library-actions">
+                    <button
+                      type="button"
+                      className="btn primary"
+                      onClick={() => {
+                        select(deck.id)
+                        setCardPool("all")
+                        setStage("build")
+                      }}
+                    >
+                      继续构筑
+                    </button>
+                    <button type="button" className="btn ghost danger-hover" onClick={() => deleteDeck(deck.id)}>
+                      删除
+                    </button>
+                  </div>
                 </div>
               </article>
             )
@@ -165,56 +209,99 @@ export function DeckPage() {
     return (
       <div className="page">
         <header className="page-intro">
-          <h1>选择职业</h1>
-          <p>先定标准或狂野，再点职业。构筑时可以在全部、职业和中立之间切换。</p>
-          <button type="button" className="btn ghost" onClick={backToLibrary}>
-            返回套牌列表
-          </button>
-        </header>
-        <div className="seg class-format" role="group" aria-label="游戏模式">
-          <button type="button" className={formatChoice === 2 ? "active" : ""} onClick={() => setFormatChoice(2)}>
-            标准
-          </button>
-          <button type="button" className={formatChoice === 1 ? "active" : ""} onClick={() => setFormatChoice(1)}>
-            狂野
-          </button>
-        </div>
-        <div className="class-picker">
-          {CLASS_ORDER.filter((cls) => cls !== "NEUTRAL").map((cls) => (
-            <button
-              type="button"
-              key={cls}
-              className="class-pick"
-              style={{ ["--chip" as string]: CLASS_COLORS[cls] }}
-              onClick={() => {
-                chooseClass(cls, formatChoice)
-                setCardPool("all")
-                setFilters((current) => ({ ...current, scope: formatChoice === 2 ? "standard" : "all" }))
-                setStage("build")
-              }}
-            >
-              <i>{CLASS_LABELS[cls].slice(0, 1)}</i>
-              {CLASS_LABELS[cls]}
+          <div className="page-intro-copy">
+            <button type="button" className="btn ghost back-inline" onClick={backToLibrary}>
+              ← 返回套牌列表
             </button>
-          ))}
+            <h1>选择模式与职业</h1>
+            <p>先选择标准或狂野，再点选一位英雄职业进入构筑工作台。</p>
+          </div>
+        </header>
+
+        <section className="format-chooser" aria-label="游戏模式">
+          <button
+            type="button"
+            className={`format-card${formatChoice === 2 ? " active" : ""}`}
+            onClick={() => setFormatChoice(2)}
+          >
+            <strong>标准模式</strong>
+            <span>最新核心系列与近期扩展包</span>
+          </button>
+          <button
+            type="button"
+            className={`format-card${formatChoice === 1 ? " active" : ""}`}
+            onClick={() => setFormatChoice(1)}
+          >
+            <strong>狂野模式</strong>
+            <span>全历史系列卡牌自由组合</span>
+          </button>
+        </section>
+
+        <div className="class-picker">
+          {CLASS_ORDER.filter((cls) => cls !== "NEUTRAL").map((cls) => {
+            const heroDbf = DEFAULT_HEROES[cls]
+            const hero = heroDbf ? index?.byDbf.get(heroDbf) : undefined
+            return (
+              <button
+                type="button"
+                key={cls}
+                className="class-pick"
+                style={{ ["--chip" as string]: CLASS_COLORS[cls] }}
+                onClick={() => {
+                  chooseClass(cls, formatChoice)
+                  setCardPool("all")
+                  setFilters((current) => ({ ...current, scope: formatChoice === 2 ? "standard" : "all" }))
+                  setStage("build")
+                }}
+              >
+                {hero && (
+                  <span
+                    className="class-pick-art"
+                    style={{ backgroundImage: `url("${cardTile(hero.id)}")` }}
+                    aria-hidden="true"
+                  />
+                )}
+                <i className="class-pick-emblem">
+                  <ClassIcon cls={cls} />
+                </i>
+                <span className="class-pick-copy">
+                  <strong>{CLASS_LABELS[cls]}</strong>
+                  {hero && <small>{nameOf(hero)}</small>}
+                </span>
+              </button>
+            )
+          })}
         </div>
       </div>
     )
   }
 
+  const classColor = CLASS_COLORS[active.heroClass] || "#e6c27a"
+
   return (
     <div className="page">
-      <header className="page-intro">
-        <h1>套牌构筑 · {classLabel(active.heroClass)}</h1>
+      <header className="build-bar">
+        <div className="build-bar-left">
+          <button type="button" className="btn ghost" onClick={backToLibrary}>
+            ← 列表
+          </button>
+          <span className="build-class-badge" style={{ ["--chip" as string]: classColor }}>
+            <i>
+              <ClassIcon cls={active.heroClass} />
+            </i>
+            <strong>{classLabel(active.heroClass)}</strong>
+          </span>
+          <span className="build-format-badge">{formatLabel(active.format)}</span>
+        </div>
         <div className="seg pool-switch" role="group" aria-label="牌池">
           <button type="button" className={cardPool === "all" ? "active" : ""} onClick={() => setCardPool("all")}>
-            全部
+            全部牌池
           </button>
           <button type="button" className={cardPool === "class" ? "active" : ""} onClick={() => setCardPool("class")}>
-            职业
+            仅职业
           </button>
           <button type="button" className={cardPool === "neutral" ? "active" : ""} onClick={() => setCardPool("neutral")}>
-            中立
+            仅中立
           </button>
         </div>
       </header>
@@ -224,6 +311,7 @@ export function DeckPage() {
           filters={filters}
           onFilters={setFilters}
           onActivate={activate}
+          addLabel={addTarget === "side" ? "+ 加入乐队" : "+ 加入"}
           predicate={predicate}
           hideClass
           pageSizeDefault={12}
