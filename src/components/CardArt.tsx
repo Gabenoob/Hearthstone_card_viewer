@@ -1,28 +1,47 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { CLASS_COLORS, RARITY_COLORS } from "../labels"
-import type { Card, Locale } from "../types"
+import { renderCandidates, tileSrc } from "../lib/art"
+import { useArt } from "../state/art"
 import { useLocale } from "../state/locale"
+import type { Card } from "../types"
 import { ClassIcon } from "./ClassIcon"
 
-export function cardImage(id: string, locale: Locale, size: 256 | 512): string {
-  const lang = locale === "en" ? "enUS" : "zhCN"
-  return `https://art.hearthstonejson.com/v1/render/latest/${lang}/${size}x/${id}.png`
-}
-
-export function cardTile(id: string): string {
-  return `https://art.hearthstonejson.com/v1/tiles/${id}.png`
-}
-
-export function cardPortrait(id: string): string {
-  return `https://art.hearthstonejson.com/v1/256x/${id}.jpg`
+export function LocalTileArt({
+  id,
+  className,
+  children,
+}: {
+  id?: string
+  className: string
+  children?: ReactNode
+}) {
+  const { ready, index } = useArt()
+  const src = id && ready ? (tileSrc(id, index) ?? "") : ""
+  return (
+    <span
+      className={className}
+      style={src ? { backgroundImage: `url("${src}")` } : undefined}
+      aria-hidden={children ? undefined : true}
+    >
+      {children}
+    </span>
+  )
 }
 
 export function HeroPortrait({ card }: { card: Card }) {
-  const { nameOf } = useLocale()
-  const [failed, setFailed] = useState(false)
-  useEffect(() => setFailed(false), [card.id])
+  const { locale, nameOf } = useLocale()
+  const { ready, index } = useArt()
+  const candidates = ready ? renderCandidates(card.id, locale, 256, index) : []
+  const candidateKey = candidates.join("|")
+  const [stage, setStage] = useState(0)
+  const [seen, setSeen] = useState(candidateKey)
+  if (seen !== candidateKey) {
+    setSeen(candidateKey)
+    setStage(0)
+  }
 
-  if (failed) {
+  const src = candidates[seen === candidateKey ? stage : 0]
+  if (!src) {
     return (
       <span className="hero-portrait-fallback" aria-hidden="true">
         <ClassIcon cls={card.cardClass} />
@@ -34,26 +53,30 @@ export function HeroPortrait({ card }: { card: Card }) {
     <img
       className="hero-portrait-img"
       alt={nameOf(card)}
-      src={cardPortrait(card.id)}
+      src={src}
       loading="eager"
       decoding="async"
-      onError={() => setFailed(true)}
+      onError={() => setStage((current) => current + 1)}
     />
   )
 }
 
 export function CardArt({ card, size }: { card: Card; size: 256 | 512 }) {
   const { locale, nameOf } = useLocale()
+  const { ready, index } = useArt()
+  const candidates = ready ? renderCandidates(card.id, locale, size, index) : []
+  const candidateKey = candidates.join("|")
   const [stage, setStage] = useState(0)
+  const [seen, setSeen] = useState(candidateKey)
   const [loaded, setLoaded] = useState(false)
   const imgRef = useRef<HTMLImageElement>(null)
-  const order: Locale[] = locale === "en" ? ["en", "zh"] : ["zh", "en"]
-  const src = cardImage(card.id, order[stage] ?? "zh", size)
-
-  useEffect(() => {
+  if (seen !== candidateKey) {
+    setSeen(candidateKey)
     setStage(0)
     setLoaded(false)
-  }, [card.id, locale, size])
+  }
+
+  const src = candidates[seen === candidateKey ? stage : 0]
 
   useEffect(() => {
     if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
@@ -61,7 +84,8 @@ export function CardArt({ card, size }: { card: Card; size: 256 | 512 }) {
     }
   }, [src])
 
-  if (stage >= 2) return <FallbackCard card={card} />
+  if (!ready) return <div className="card-img card-img-pending" aria-hidden />
+  if (!src) return <FallbackCard card={card} />
 
   return (
     <span className={`card-art-frame ${loaded ? "is-loaded" : "is-loading"}`}>

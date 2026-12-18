@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { cardTile } from "../components/CardArt"
+import { LocalTileArt } from "../components/CardArt"
 import { CardBrowser } from "../components/CardBrowser"
 import { ClassIcon } from "../components/ClassIcon"
 import { DeckPanel } from "../components/DeckPanel"
@@ -149,10 +149,7 @@ export function DeckPage() {
                 key={deck.id}
                 style={{ ["--chip" as string]: classColor }}
               >
-                <div
-                  className="library-card-banner"
-                  style={hero ? { backgroundImage: `url("${cardTile(hero.id)}")` } : undefined}
-                >
+                <LocalTileArt id={hero?.id} className="library-card-banner">
                   <span className="library-class-tag">
                     <i>
                       <ClassIcon cls={deck.heroClass} />
@@ -160,7 +157,7 @@ export function DeckPage() {
                     {classLabel(deck.heroClass)}
                   </span>
                   <span className="library-format-tag">{formatLabel(deck.format)}</span>
-                </div>
+                </LocalTileArt>
                 <div className="library-card-body">
                   <input
                     className="library-name-input"
@@ -254,13 +251,7 @@ export function DeckPage() {
                   setStage("build")
                 }}
               >
-                {hero && (
-                  <span
-                    className="class-pick-art"
-                    style={{ backgroundImage: `url("${cardTile(hero.id)}")` }}
-                    aria-hidden="true"
-                  />
-                )}
+                {hero && <LocalTileArt id={hero.id} className="class-pick-art" />}
                 <i className="class-pick-emblem">
                   <ClassIcon cls={cls} />
                 </i>
