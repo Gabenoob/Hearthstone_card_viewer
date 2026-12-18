@@ -86,91 +86,38 @@ export function CardDetailArticle({
         <div className="detail-art">
           <CardArt card={card} size={512} />
         </div>
-        <dl className="detail-specs">
-          <div>
-            <dt>职业</dt>
-            <dd>
-              <span className="spec-dot" style={{ background: classColor }} aria-hidden="true" />
-              {card.classes.length > 1 ? card.classes.map(classLabel).join(" / ") : classLabel(card.cardClass)}
-            </dd>
-          </div>
-          {card.cost !== null && (
-            <div>
-              <dt>法力值</dt>
-              <dd>{card.cost}</dd>
-            </div>
-          )}
-          {card.attack !== null && (
-            <div>
-              <dt>攻击力</dt>
-              <dd>{card.attack}</dd>
-            </div>
-          )}
-          {card.health !== null && (
-            <div>
-              <dt>生命值</dt>
-              <dd>{card.health}</dd>
-            </div>
-          )}
-          {card.durability !== null && (
-            <div>
-              <dt>耐久度</dt>
-              <dd>{card.durability}</dd>
-            </div>
-          )}
-          {card.armor !== null && (
-            <div>
-              <dt>护甲值</dt>
-              <dd>{card.armor}</dd>
-            </div>
-          )}
-          {school && (
-            <div>
-              <dt>派系</dt>
-              <dd>{school}</dd>
-            </div>
-          )}
-          {races.length > 0 && (
-            <div>
-              <dt>种族</dt>
-              <dd>{races.join(" · ")}</dd>
-            </div>
-          )}
-          {hasRunes && runes && (
-            <div>
-              <dt>符文</dt>
-              <dd className="rune-pips">
-                {Array.from({ length: runes.blood }, (_, i) => (
-                  <span key={`b${i}`} className="rune-pip blood" title="鲜血符文" />
-                ))}
-                {Array.from({ length: runes.frost }, (_, i) => (
-                  <span key={`f${i}`} className="rune-pip frost" title="冰霜符文" />
-                ))}
-                {Array.from({ length: runes.unholy }, (_, i) => (
-                  <span key={`u${i}`} className="rune-pip unholy" title="邪恶符文" />
-                ))}
-              </dd>
-            </div>
-          )}
-          {card.artist && (
-            <div className="spec-wide">
-              <dt>画师</dt>
-              <dd>{card.artist}</dd>
-            </div>
-          )}
-        </dl>
+        {card.artist && <p className="detail-artist">插画 · {card.artist}</p>}
       </div>
 
       <div className="detail-copy">
         <div className="detail-badges">
+          <span className="detail-badge detail-class">
+            <span className="spec-dot" style={{ background: classColor }} aria-hidden="true" />
+            {card.classes.length > 1 ? card.classes.map(classLabel).join(" / ") : classLabel(card.cardClass)}
+          </span>
           <span className="detail-badge rarity" style={{ color: rarityColor, borderColor: `${rarityColor}55` }}>
             {rarityLabel(card.rarity)}
           </span>
           <span className="detail-badge">{typeLabel(card.type)}</span>
+          {school && <span className="detail-badge">{school}</span>}
+          {races.length > 0 && <span className="detail-badge">{races.join(" · ")}</span>}
           <span className={`detail-badge ${isStandard ? "is-standard" : ""}`}>
             {isStandard ? "标准系列" : "狂野系列"}
           </span>
           {!card.collectible && <span className="detail-badge is-token">衍生物</span>}
+          {hasRunes && runes && (
+            <span className="detail-badge rune-pips" aria-label="死骑符文">
+              {Array.from({ length: runes.blood }, (_, i) => (
+                <span key={`b${i}`} className="rune-pip blood" title="鲜血符文" />
+              ))}
+              {Array.from({ length: runes.frost }, (_, i) => (
+                <span key={`f${i}`} className="rune-pip frost" title="冰霜符文" />
+              ))}
+              {Array.from({ length: runes.unholy }, (_, i) => (
+                <span key={`u${i}`} className="rune-pip unholy" title="邪恶符文" />
+              ))}
+            </span>
+          )}
         </div>
 
         <h1>{nameOf(card)}</h1>

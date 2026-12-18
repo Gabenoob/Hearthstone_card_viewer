@@ -1504,50 +1504,17 @@ select optgroup {
   position: relative;
 }
 
-.detail-specs {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--line-subtle);
-  background: rgba(8, 5, 3, 0.36);
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px 12px;
-}
-
-.detail-specs > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.detail-specs > div.spec-wide {
-  grid-column: 1 / -1;
-  padding-top: 6px;
-  border-top: 1px solid var(--line-subtle);
-}
-
-.detail-specs dt {
-  font-size: 0.72rem;
+.detail-artist {
+  margin: -6px 0 0;
+  text-align: center;
+  font-size: 0.78rem;
   color: var(--muted);
-  letter-spacing: 0.05em;
-}
-
-.detail-specs dd {
-  margin: 0;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--cream);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
 }
 
 .spec-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -1567,6 +1534,7 @@ select optgroup {
 .detail-badge {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   padding: 3px 10px;
   border-radius: 999px;
   border: 1px solid var(--line-subtle);
@@ -1574,6 +1542,11 @@ select optgroup {
   color: var(--cream-soft);
   font-size: 0.76rem;
   font-weight: 600;
+}
+
+.detail-badge.detail-class {
+  color: var(--cream);
+  border-color: var(--line);
 }
 
 .detail-badge.is-standard {

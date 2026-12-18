@@ -56,6 +56,7 @@ export function Filters({
   const { index } = useCatalog()
   const searchRef = useRef<HTMLInputElement>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [focusRequest, setFocusRequest] = useState(0)
 
   const sets = useMemo(() => {
     const present = new Set(
@@ -73,12 +74,20 @@ export function Filters({
       if (event.key === "/" && !typing) {
         event.preventDefault()
         setMobileOpen(true)
-        searchRef.current?.focus()
+        setFocusRequest((count) => count + 1)
       }
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [])
+
+  useEffect(() => {
+    if (focusRequest === 0) return
+    const frame = window.requestAnimationFrame(() => {
+      searchRef.current?.focus()
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [focusRequest, mobileOpen])
 
   const patch = (partial: Partial<FilterState>) => onChange({ ...value, ...partial })
   const reset = () =>
