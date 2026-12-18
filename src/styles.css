@@ -194,6 +194,7 @@ footer { padding: 18px 22px 28px; color: var(--muted); font-size: 0.85rem; text-
   filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.45));
   transition: transform 0.16s ease;
 }
+.card-img-pending { aspect-ratio: 256 / 388; }
 .tile-main:hover .card-img { transform: translateY(-4px) scale(1.02); }
 .count-badge {
   position: absolute;

@@ -7,13 +7,28 @@
 ```bash
 npm install
 npm run data    # 重新拉取 HearthstoneJSON，生成 public/data/catalog.json
+npm run images  # 把卡牌图片下载到 public/art，之后优先读本地文件
 npm run dev     # http://127.0.0.1:5173
 npm test
 npm run build
 npm run preview # http://127.0.0.1:4173
 ```
 
-仓库里已经带有一份卡牌快照，不跑 `npm run data` 也能直接启动。卡牌图片在浏览时从 `art.hearthstonejson.com` 加载。
+仓库里已经带有一份卡牌快照，不跑 `npm run data` 也能直接启动。没跑 `npm run images` 时，卡牌图片仍从 `art.hearthstonejson.com` 加载。
+
+## 本地图片
+
+`npm run images` 按当前 `public/data/catalog.json` 把渲染图和套牌条图写到 `public/art/`。这个目录不进 git。已下载的文件会跳过，中断后重跑即可续传。
+
+页面优先用本地文件。某张卡还没下载，或这种语言没有图，就继续用远程地址。同一语言只下载了其中一种尺寸时，另一种尺寸会用已有的那张。
+
+全量（中文、英文、256、512、条图）大约 13 GB。只要中文 256 和条图：
+
+```bash
+npm run images -- --locales zhCN --sizes 256
+```
+
+其他选项见 `npm run images -- --help`。
 
 ## 功能
 

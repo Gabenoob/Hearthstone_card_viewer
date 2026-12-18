@@ -1,14 +1,16 @@
 import { useEffect, useMemo } from "react"
 import { useCatalog } from "../data/catalog"
 import { CLASS_LABELS, CLASS_ORDER, DEFAULT_HEROES, RARITY_COLORS, formatLabel } from "../labels"
+import { tileSrc } from "../lib/art"
 import { encodeDeckCode } from "../lib/deckstring"
 import { fabledAttachments, groupDeckEntries, isFabledAttachment } from "../lib/fabled"
 import { deckCardCount, deckSizeLimit, isBandManager, pruneDeck, runeTotals, uniqueCards, validateDeck } from "../lib/rules"
+import { useArt } from "../state/art"
 import { useDecks } from "../state/decks"
 import { useLocale } from "../state/locale"
 import { useToast } from "../state/toast"
 import { useCardDetail } from "./CardDetailDialog"
-import { CardArt, cardTile } from "./CardArt"
+import { CardArt } from "./CardArt"
 
 function rarityInk(rarity?: string): { color: string; borderColor: string } {
   const color = RARITY_COLORS[rarity || "FREE"] || "#e8e4dc"
@@ -16,8 +18,10 @@ function rarityInk(rarity?: string): { color: string; borderColor: string } {
 }
 
 function DeckTile({ id }: { id?: string }) {
+  const { ready, index } = useArt()
   if (!id) return null
-  return <span className="deck-tile" style={{ backgroundImage: `url("${cardTile(id)}")` }} aria-hidden />
+  const src = ready ? tileSrc(id, index) : ""
+  return <span className="deck-tile" style={src ? { backgroundImage: `url("${src}")` } : undefined} aria-hidden />
 }
 
 export function DeckPanel({

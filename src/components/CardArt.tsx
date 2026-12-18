@@ -1,28 +1,29 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { CLASS_COLORS } from "../labels"
-import type { Card, Locale } from "../types"
+import { renderCandidates } from "../lib/art"
+import { useArt } from "../state/art"
 import { useLocale } from "../state/locale"
-
-export function cardImage(id: string, locale: Locale, size: 256 | 512): string {
-  const lang = locale === "en" ? "enUS" : "zhCN"
-  return `https://art.hearthstonejson.com/v1/render/latest/${lang}/${size}x/${id}.png`
-}
-
-export function cardTile(id: string): string {
-  return `https://art.hearthstonejson.com/v1/tiles/${id}.png`
-}
+import type { Card } from "../types"
 
 export function CardArt({ card, size }: { card: Card; size: 256 | 512 }) {
   const { locale, nameOf } = useLocale()
+  const { ready, index } = useArt()
+  const candidates = ready ? renderCandidates(card.id, locale, size, index) : []
+  const candidateKey = candidates.join("|")
   const [stage, setStage] = useState(0)
-  useEffect(() => setStage(0), [card.id, locale, size])
-  if (stage >= 2) return <FallbackCard card={card} />
-  const order: Locale[] = locale === "en" ? ["en", "zh"] : ["zh", "en"]
+  const [seen, setSeen] = useState(candidateKey)
+  if (seen !== candidateKey) {
+    setSeen(candidateKey)
+    setStage(0)
+  }
+  if (!ready) return <div className="card-img card-img-pending" aria-hidden />
+  const src = candidates[seen === candidateKey ? stage : 0]
+  if (!src) return <FallbackCard card={card} />
   return (
     <img
       className="card-img"
       alt={nameOf(card)}
-      src={cardImage(card.id, order[stage] ?? "zh", size)}
+      src={src}
       loading={size === 256 ? "lazy" : "eager"}
       decoding="async"
       onError={() => setStage((current) => current + 1)}
