@@ -3,7 +3,6 @@ import {
   CLASS_COLORS,
   CLASS_LABELS,
   CLASS_ORDER,
-  CLASS_SHORT,
   MECHANIC_FILTERS,
   MECHANIC_LABELS,
   RACE_LABELS,
@@ -15,6 +14,7 @@ import {
 } from "../labels"
 import type { Filters as FilterState } from "../types"
 import { useCatalog } from "../data/catalog"
+import { ClassIcon } from "./ClassIcon"
 
 const TYPES = ["MINION", "SPELL", "WEAPON", "LOCATION", "HERO"]
 const TYPE_LABEL: Record<string, string> = {
@@ -202,8 +202,10 @@ export function Filters({
                   onClick={() => patch({ cls: value.cls === cls ? "" : cls })}
                   style={{ ["--chip" as string]: CLASS_COLORS[cls] }}
                 >
-                  <i>{CLASS_SHORT[cls]}</i>
-                  <span>{CLASS_LABELS[cls]}</span>
+                  <span className="chip-medallion" aria-hidden="true">
+                    <ClassIcon cls={cls} />
+                  </span>
+                  <span className="chip-name">{CLASS_LABELS[cls]}</span>
                 </button>
               ))}
             </div>

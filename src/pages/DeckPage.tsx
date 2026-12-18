@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react"
 import { cardTile } from "../components/CardArt"
 import { CardBrowser } from "../components/CardBrowser"
+import { ClassIcon } from "../components/ClassIcon"
 import { DeckPanel } from "../components/DeckPanel"
 import { useCatalog } from "../data/catalog"
 import { decodeDeckCode } from "../lib/deckstring"
 import { packageAddition } from "../lib/fabled"
 import { defaultFilters } from "../lib/search"
 import { canAdd, canAddSideboard, deckCardCount, deckSizeLimit, inDeckBuilderPool, isBandManager, matchesClassFilter, uniqueCards } from "../lib/rules"
-import { CLASS_COLORS, CLASS_LABELS, CLASS_ORDER, CLASS_SHORT, DEFAULT_HEROES, classLabel, formatLabel } from "../labels"
+import { CLASS_COLORS, CLASS_LABELS, CLASS_ORDER, DEFAULT_HEROES, classLabel, formatLabel } from "../labels"
 import type { Card, Filters } from "../types"
 import { useDecks } from "../state/decks"
 import { useLocale } from "../state/locale"
@@ -153,7 +154,9 @@ export function DeckPage() {
                   style={hero ? { backgroundImage: `url("${cardTile(hero.id)}")` } : undefined}
                 >
                   <span className="library-class-tag">
-                    <i>{CLASS_SHORT[deck.heroClass] || "牌"}</i>
+                    <i>
+                      <ClassIcon cls={deck.heroClass} />
+                    </i>
                     {classLabel(deck.heroClass)}
                   </span>
                   <span className="library-format-tag">{formatLabel(deck.format)}</span>
@@ -258,7 +261,9 @@ export function DeckPage() {
                     aria-hidden="true"
                   />
                 )}
-                <i className="class-pick-emblem">{CLASS_SHORT[cls]}</i>
+                <i className="class-pick-emblem">
+                  <ClassIcon cls={cls} />
+                </i>
                 <span className="class-pick-copy">
                   <strong>{CLASS_LABELS[cls]}</strong>
                   {hero && <small>{nameOf(hero)}</small>}
@@ -281,7 +286,9 @@ export function DeckPage() {
             ← 列表
           </button>
           <span className="build-class-badge" style={{ ["--chip" as string]: classColor }}>
-            <i>{CLASS_SHORT[active.heroClass] || "牌"}</i>
+            <i>
+              <ClassIcon cls={active.heroClass} />
+            </i>
             <strong>{classLabel(active.heroClass)}</strong>
           </span>
           <span className="build-format-badge">{formatLabel(active.format)}</span>

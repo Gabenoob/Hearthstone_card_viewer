@@ -789,60 +789,121 @@ select optgroup {
 }
 
 /* Class Chips Grid */
+.class-svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.class-pick-emblem .class-svg {
+  width: 20px;
+  height: 20px;
+}
+
+.build-class-badge i .class-svg {
+  width: 15px;
+  height: 15px;
+}
+
+.library-class-tag i .class-svg {
+  width: 13px;
+  height: 13px;
+}
+
 .chips.class-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
+  gap: 6px;
 }
 
 .chip {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   min-width: 0;
-  border: 1px solid rgba(235, 208, 143, 0.14);
-  background: rgba(8, 5, 3, 0.34);
+  border: 1px solid color-mix(in srgb, var(--chip, var(--gold)) 24%, rgba(235, 208, 143, 0.14));
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--chip, var(--gold)) 13%, rgba(26, 17, 11, 0.9)) 0%,
+      rgba(15, 10, 7, 0.88) 72%
+    );
   color: var(--cream-soft);
-  border-radius: 9px;
+  border-radius: 10px;
   padding: 5px 8px 5px 6px;
   font-size: 0.81rem;
+  font-weight: 500;
   text-align: left;
-  transition: all 0.16s var(--ease);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.06);
+  transition: transform 0.16s var(--ease), border-color 0.16s var(--ease), background 0.16s var(--ease), box-shadow 0.16s var(--ease), color 0.16s var(--ease);
 }
 
-.chip span {
+.chip-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.chip i {
-  width: 1.2rem;
-  height: 1.2rem;
+.chip-medallion {
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: var(--chip, var(--gold));
-  color: #160f0a;
-  font-style: normal;
-  font-size: 0.7rem;
-  font-weight: 800;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 1px 3px rgba(0, 0, 0, 0.45);
+  border-radius: 7px;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--chip, var(--gold)) 34%, rgba(255, 255, 255, 0.08)),
+    color-mix(in srgb, var(--chip, var(--gold)) 18%, rgba(12, 8, 5, 0.9))
+  );
+  border: 1px solid color-mix(in srgb, var(--chip, var(--gold)) 56%, transparent);
+  color: color-mix(in srgb, var(--chip, var(--gold)) 48%, #fffaf0);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: all 0.16s var(--ease);
 }
 
 .chip:hover {
-  border-color: rgba(235, 208, 143, 0.35);
-  background: rgba(235, 208, 143, 0.08);
-  color: var(--cream);
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--chip, var(--gold)) 68%, var(--gold));
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--chip, var(--gold)) 24%, rgba(30, 20, 13, 0.92)) 0%,
+      rgba(18, 12, 8, 0.92) 78%
+    );
+  color: var(--gold-bright);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 220, 0.14), 0 6px 14px rgba(0, 0, 0, 0.34);
+}
+
+.chip:hover .chip-medallion {
+  background: var(--chip, var(--gold));
+  border-color: color-mix(in srgb, var(--chip, var(--gold)) 65%, #fff);
+  color: #160f0a;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--chip, var(--gold)) 45%, transparent);
 }
 
 .chip.active {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--chip, var(--gold)) 28%, rgba(20, 14, 10, 0.85)), rgba(18, 12, 8, 0.92));
-  border-color: var(--chip, var(--gold));
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--chip, var(--gold)) 36%, rgba(32, 22, 14, 0.94)) 0%,
+      color-mix(in srgb, var(--chip, var(--gold)) 14%, rgba(16, 11, 8, 0.95)) 100%
+    );
+  border-color: color-mix(in srgb, var(--chip, var(--gold)) 82%, #fff);
   color: #fff;
-  font-weight: 600;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--chip, var(--gold)) 45%, transparent), 0 4px 12px rgba(0, 0, 0, 0.35);
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 0 1px color-mix(in srgb, var(--chip, var(--gold)) 48%, transparent),
+    0 6px 16px color-mix(in srgb, var(--chip, var(--gold)) 24%, rgba(0, 0, 0, 0.45));
+}
+
+.chip.active .chip-medallion {
+  background: var(--chip, var(--gold));
+  border-color: rgba(255, 255, 255, 0.65);
+  color: #160f0a;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--chip, var(--gold)) 60%, transparent);
 }
 
 /* Mana Crystal Grid */
@@ -2965,6 +3026,10 @@ select optgroup {
 
   .filters.mobile-open .filters-body {
     display: flex;
+  }
+
+  .chips.class-grid {
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
   }
 
   .detail-side {
