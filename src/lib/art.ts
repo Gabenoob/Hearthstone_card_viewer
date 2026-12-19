@@ -48,6 +48,8 @@ export function renderCandidates(id: string, locale: Locale, size: ArtSize, inde
   }
   for (const loc of order) {
     for (const url of localRenders(id, loc, size, index)) push(url)
+  }
+  for (const loc of order) {
     push(remoteRenderUrl(id, artLang(loc), size))
   }
   return urls

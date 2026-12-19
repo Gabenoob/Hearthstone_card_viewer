@@ -30,6 +30,9 @@ describe("local card art", () => {
       "https://art.hearthstonejson.com/v1/render/latest/zhCN/256x/CS1_113.png",
       "https://art.hearthstonejson.com/v1/render/latest/enUS/256x/CS1_113.png",
     ])
+    expect(renderCandidates("CS1_113", "en", 256, index)[0]).toBe(
+      "/__cursor/assets/art/render/zhCN/256x/CS1_113.webp",
+    )
     expect(tileSrc("CS1_113", index)).toBe("/__cursor/assets/art/tiles/CS1_113.webp")
     expect(tileCandidates("CS1_113", index)).toEqual([
       "/__cursor/assets/art/tiles/CS1_113.webp",
@@ -60,9 +63,11 @@ describe("local card art", () => {
     const index = emptyArtIndex()
     markArt(index, "EX1_350", "zhCN:512")
     markArt(index, "EX1_350", "enUS:512")
-    expect(renderCandidates("EX1_350", "en", 512, index).slice(0, 2)).toEqual([
+    expect(renderCandidates("EX1_350", "en", 512, index)).toEqual([
       "/__cursor/assets/art/render/enUS/512x/EX1_350.webp",
+      "/__cursor/assets/art/render/zhCN/512x/EX1_350.webp",
       "https://art.hearthstonejson.com/v1/render/latest/enUS/512x/EX1_350.png",
+      "https://art.hearthstonejson.com/v1/render/latest/zhCN/512x/EX1_350.png",
     ])
   })
 
