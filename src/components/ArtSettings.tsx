@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { isNativeApp } from "../lib/native"
 import { useArt } from "../state/art"
 import { useToast } from "../state/toast"
 
@@ -66,7 +67,7 @@ export function ArtSettings() {
   }, [open])
 
   useEffect(() => {
-    if (!open) return
+    if (!open || isNativeApp()) return
     let cancel = false
     const tick = async () => {
       const next = await readStatus()
@@ -85,6 +86,7 @@ export function ArtSettings() {
     }
   }, [open, reload])
 
+  const native = isNativeApp()
   const running = Boolean(status?.job.running)
   const progress = status?.job.total ? Math.round((status.job.finished / status.job.total) * 100) : 0
 
@@ -174,6 +176,18 @@ export function ArtSettings() {
               </button>
             </div>
 
+            {native ? (
+              <section className="settings-block">
+                <h3>这台设备</h3>
+                <p className="settings-note">
+                  套牌和语言选项保存在本机。卡牌图片从网络加载。本应用不是暴雪官方产品。
+                </p>
+                <p className="settings-note">
+                  <a href="/privacy.html">查看隐私说明</a>
+                </p>
+              </section>
+            ) : (
+              <>
             <label className="settings-switch">
               <span>
                 <strong>优先使用本地图片</strong>
@@ -278,6 +292,8 @@ export function ArtSettings() {
                 )}
               </div>
             </section>
+              </>
+            )}
           </div>
         </div>,
           document.body,

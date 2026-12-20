@@ -14,6 +14,31 @@ npm run build
 npm run preview # http://127.0.0.1:4173
 ```
 
+## iOS 应用（App Store）
+
+网页可以打成 iPhone / iPad 应用。工程用 Capacitor 包一层现有页面，卡牌数据随应用安装，卡牌图片从网络加载，套牌保存在这台设备上。
+
+这台 Linux 环境只能生成 Xcode 工程，不能签名或上传。请在装有 Xcode 的 Mac 上完成下面步骤。需要 Apple Developer Program 会员。
+
+1. 安装 Node.js 22 或更新版本，以及 Xcode。
+2. 在仓库根目录执行：
+
+```bash
+npm install
+npm run build:ios
+npm run open:ios
+```
+
+3. 在 Xcode 里打开 `ios/App/App.xcodeproj`（若命令已打开可跳过）。选中 App 目标，在 Signing & Capabilities 里选择你的 Team。
+4. 把 Bundle Identifier 从 `app.jinlu.codex` 改成你在 Apple Developer 里登记的标识。显示名称是「烬炉图鉴」。
+5. 用数据线连接 iPhone，选中你的设备后点 Run，确认阅览、构筑、导入导出牌组代码都可用。
+6. 菜单 Product → Archive，然后 Distribute App → App Store Connect。
+7. 在 [App Store Connect](https://appstoreconnect.apple.com/) 新建应用，填写说明、截图和隐私信息后提交审核。
+
+上架前还需要一份可公开访问的隐私政策网址。应用内说明在 `public/privacy.html`。隐私问卷可按「不收集用户数据」填写：套牌只存在本机，看图时会访问 `art.hearthstonejson.com`。
+
+炉石传说的名称和卡牌图像属于暴雪娱乐。这是非官方工具，审核时可能被要求补充授权说明，或因知识产权被拒。
+
 仓库里已经带有一份卡牌快照，不跑 `npm run data` 也能直接启动。卡牌图片优先读本机下载的文件；本地没有时，再从 `art.hearthstonejson.com` 获取。页面右上角的「设置」可以关掉本地优先，改存储路径，也可以下载或清空本地图片。
 
 ## 本地图片
