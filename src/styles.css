@@ -1328,6 +1328,7 @@ select optgroup {
   filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.48));
   transition: transform 0.22s var(--ease), filter 0.22s var(--ease), opacity 0.2s ease;
 }
+.card-img-pending { aspect-ratio: 256 / 388; }
 
 .card-art-frame.is-loading .card-img {
   opacity: 0;
@@ -2844,17 +2845,23 @@ select optgroup {
 }
 
 .deck-tile {
+  position: relative;
   flex: 0 0 48%;
   align-self: stretch;
   margin-left: auto;
   overflow: hidden;
-  background-repeat: no-repeat;
-  background-size: auto 132%;
-  background-position: right center;
   mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 100%);
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 100%);
 }
-
+.deck-tile img {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  height: 132%;
+  width: auto;
+  max-width: none;
+  transform: translateY(-50%);
+}
 .mana-gem {
   width: 1.4rem;
   height: 1.4rem;
