@@ -18,6 +18,8 @@ type ArtJob = {
 type ArtStatus = {
   cards: number
   bytes: number
+  path: string
+  defaultPath: string
   ffmpeg: boolean
   job: ArtJob
 }
@@ -45,7 +47,9 @@ export function ArtSettings() {
   const [apiReady, setApiReady] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [pathDraft, setPathDraft] = useState("")
   const wasRunning = useRef(false)
+  const pathTouched = useRef(false)
 
   useEffect(() => {
     if (!open) return
@@ -69,6 +73,7 @@ export function ArtSettings() {
       if (cancel) return
       setApiReady(Boolean(next))
       setStatus(next)
+      if (next?.path && !pathTouched.current) setPathDraft(next.path)
       if (next?.job.running) await reload()
     }
     void tick()
@@ -76,11 +81,34 @@ export function ArtSettings() {
     return () => {
       cancel = true
       window.clearInterval(timer)
+      pathTouched.current = false
     }
   }, [open, reload])
 
   const running = Boolean(status?.job.running)
   const progress = status?.job.total ? Math.round((status.job.finished / status.job.total) * 100) : 0
+
+  const savePath = async () => {
+    setBusy(true)
+    try {
+      const response = await fetch("/__cursor/art/path", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: pathDraft }),
+      })
+      const body = (await response.json()) as ArtStatus & { error?: string }
+      if (!response.ok) throw new Error(body.error || "路径没有保存")
+      pathTouched.current = false
+      setPathDraft(body.path)
+      setStatus(body)
+      await reload()
+      toast("已更新存储路径")
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "路径没有保存")
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const download = async () => {
     setBusy(true)
@@ -167,6 +195,40 @@ export function ArtSettings() {
                   已保存 {status.cards} 张卡，占用 {formatSize(status.bytes)}。
                   {!status.ffmpeg && " 本机还没有 ffmpeg，下载前需要先安装。"}
                 </p>
+              )}
+              {apiReady && (
+                <label className="settings-path">
+                  <span>存储路径</span>
+                  <input
+                    value={pathDraft}
+                    spellCheck={false}
+                    disabled={running || busy}
+                    onChange={(event) => {
+                      pathTouched.current = true
+                      setPathDraft(event.target.value)
+                    }}
+                  />
+                  <small>填写本机绝对路径。改路径不会搬动原来的文件，新位置没有图时会先从接口获取。</small>
+                </label>
+              )}
+              {apiReady && (
+                <div className="settings-actions settings-path-actions">
+                  <button type="button" className="btn" disabled={running || busy || !pathDraft.trim()} onClick={() => void savePath()}>
+                    保存路径
+                  </button>
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    disabled={running || busy || !status || pathDraft === status.defaultPath}
+                    onClick={() => {
+                      if (!status) return
+                      pathTouched.current = true
+                      setPathDraft(status.defaultPath)
+                    }}
+                  >
+                    填入默认路径
+                  </button>
+                </div>
               )}
               {running && status && (
                 <div className="settings-progress" aria-live="polite">

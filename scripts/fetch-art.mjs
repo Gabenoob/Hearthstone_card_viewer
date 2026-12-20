@@ -377,7 +377,9 @@ async function main() {
   const sizes = parseList(option("sizes", "256"), ["256", "512"], "尺寸").map((size) => Number(size))
   const onlyIds = option("ids", "")
   const limit = option("limit", "")
+  const { readConfiguredArtDir } = await import("./art-storage.mjs")
   const result = await runFetchArt({
+    artDir: await readConfiguredArtDir(),
     locales,
     sizes,
     quality: Number(option("quality", "75")) || 75,
