@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { CLASS_COLORS, RARITY_COLORS } from "../labels"
-import { renderCandidates, tileSrc } from "../lib/art"
+import { renderCandidates, tileCandidates } from "../lib/art"
 import { useArt } from "../state/art"
 import { useLocale } from "../state/locale"
 import type { Card } from "../types"
@@ -16,7 +16,29 @@ export function LocalTileArt({
   children?: ReactNode
 }) {
   const { ready, index } = useArt()
-  const src = id && ready ? (tileSrc(id, index) ?? "") : ""
+  const candidates = id && ready ? tileCandidates(id, index) : []
+  const candidateKey = candidates.join("|")
+  const [stage, setStage] = useState(0)
+  const [seen, setSeen] = useState(candidateKey)
+  if (seen !== candidateKey) {
+    setSeen(candidateKey)
+    setStage(0)
+  }
+  const src = candidates[seen === candidateKey ? stage : 0] ?? ""
+
+  useEffect(() => {
+    if (!src) return
+    let cancelled = false
+    const image = new Image()
+    image.onerror = () => {
+      if (!cancelled) setStage((current) => current + 1)
+    }
+    image.src = src
+    return () => {
+      cancelled = true
+    }
+  }, [src])
+
   return (
     <span
       className={className}
