@@ -3,8 +3,8 @@ import { randomBytes } from "node:crypto"
 import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { promisify } from "node:util"
-import { fileURLToPath } from "node:url"
 import {
   ART_BIT,
   artBitKey,
@@ -20,13 +20,11 @@ import {
 
 const execFileAsync = promisify(execFile)
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
-const indexPath = join(root, "public", "__cursor", "assets", "art", "index.json")
+export const DEFAULT_ART_DIR = join(root, "public", "__cursor", "assets", "art")
 const USER_AGENT = "jinlu-codex/1.0"
 const BUDGET_MB = 400
 // 49 张卡、WebP 质量 75 的平均体积。512 没有纳入这组抽样。
 const SAMPLE_KB = { 70: { render: 13.6, tile: 2.9 }, 75: { render: 14.3, tile: 3.1 }, 80: { render: 16.8, tile: 3.6 } }
-
-let quality = 75
 
 function flag(name) {
   return process.argv.includes(`--${name}`)
@@ -71,8 +69,9 @@ function parseList(raw, allowed, label) {
   return values
 }
 
-function diskPath(urlPath) {
-  return join(root, "public", urlPath.replace(/^\//, ""))
+function diskPath(artDir, urlPath) {
+  const relative = urlPath.replace(/^\/__cursor\/assets\/art\/?/, "")
+  return join(artDir, relative)
 }
 
 async function fileExists(file) {
@@ -98,7 +97,7 @@ function isPng(buf) {
   return buf.length > 8 && buf[0] === 0x89 && buf.toString("ascii", 1, 4) === "PNG"
 }
 
-async function assertFfmpeg() {
+export async function assertFfmpeg() {
   try {
     await execFileAsync("ffmpeg", ["-hide_banner", "-version"])
   } catch {
@@ -106,7 +105,7 @@ async function assertFfmpeg() {
   }
 }
 
-async function encodeWebp(pngFile, dest) {
+async function encodeWebp(pngFile, dest, quality) {
   const part = `${dest}.part`
   await mkdir(dirname(dest), { recursive: true })
   try {
@@ -134,7 +133,7 @@ async function encodeWebp(pngFile, dest) {
   }
 }
 
-async function download(job) {
+async function download(job, quality) {
   const pngFile = join(tmpdir(), `jinlu-${process.pid}-${randomBytes(6).toString("hex")}.png`)
   let lastError = "failed"
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -163,7 +162,7 @@ async function download(job) {
         continue
       }
       await writeFile(pngFile, buf)
-      await encodeWebp(pngFile, job.file)
+      await encodeWebp(pngFile, job.file, quality)
       await unlink(pngFile).catch(() => {})
       return "saved"
     } catch (error) {
@@ -177,20 +176,20 @@ async function download(job) {
   return "failed"
 }
 
-function sampleRate(kind) {
+function sampleRate(quality, kind) {
   if (quality <= 70) return SAMPLE_KB[70][kind]
   if (quality >= 80) return SAMPLE_KB[80][kind]
   return SAMPLE_KB[75][kind]
 }
 
-function estimateMb(cardCount, locales, sizes, tiles) {
+function estimateMb(cardCount, locales, sizes, tiles, quality) {
   if (sizes.some((size) => size !== 256)) return null
-  const render = cardCount * locales.length * sampleRate("render")
-  const tile = tiles ? cardCount * sampleRate("tile") : 0
+  const render = cardCount * locales.length * sampleRate(quality, "render")
+  const tile = tiles ? cardCount * sampleRate(quality, "tile") : 0
   return (render + tile) / 1024
 }
 
-async function storedBytes(dir) {
+export async function storedBytes(dir) {
   let total = 0
   let entries
   try {
@@ -206,18 +205,18 @@ async function storedBytes(dir) {
   return total
 }
 
-function fileFor(id, key) {
-  if (key === "tile") return diskPath(localTilePath(id))
+function fileFor(artDir, id, key) {
+  if (key === "tile") return diskPath(artDir, localTilePath(id))
   const [lang, size] = key.split(":")
-  return diskPath(localRenderPath(id, lang, Number(size)))
+  return diskPath(artDir, localRenderPath(id, lang, Number(size)))
 }
 
-async function pruneMissing(index) {
+async function pruneMissing(artDir, index) {
   let removed = 0
   for (const [id, bits] of Object.entries(index.cards)) {
     for (const key of Object.keys(ART_BIT)) {
       if ((bits & ART_BIT[key]) === 0) continue
-      if (!(await fileExists(fileFor(id, key)))) {
+      if (!(await fileExists(fileFor(artDir, id, key)))) {
         unmarkArt(index, id, key)
         removed += 1
       }
@@ -226,7 +225,7 @@ async function pruneMissing(index) {
   if (removed) console.log(`索引里有 ${removed} 项文件已经不在，已去掉。`)
 }
 
-async function loadIndex() {
+async function loadIndex(indexPath) {
   try {
     return normalizeArtIndex(JSON.parse(await readFile(indexPath, "utf8")))
   } catch {
@@ -234,19 +233,20 @@ async function loadIndex() {
   }
 }
 
-let flushChain = Promise.resolve()
-
-function flushIndex(index) {
-  flushChain = flushChain.then(async () => {
-    await mkdir(dirname(indexPath), { recursive: true })
-    const part = `${indexPath}.part`
-    await writeFile(part, JSON.stringify(index))
-    await rename(part, indexPath)
-  })
-  return flushChain
+function createFlusher(indexPath) {
+  let flushChain = Promise.resolve()
+  return function flushIndex(index) {
+    flushChain = flushChain.then(async () => {
+      await mkdir(dirname(indexPath), { recursive: true })
+      const part = `${indexPath}.part`
+      await writeFile(part, JSON.stringify(index))
+      await rename(part, indexPath)
+    })
+    return flushChain
+  }
 }
 
-function buildJobs(ids, locales, sizes, tiles) {
+function buildJobs(artDir, ids, locales, sizes, tiles) {
   const jobs = []
   for (const id of ids) {
     for (const lang of locales) {
@@ -255,7 +255,7 @@ function buildJobs(ids, locales, sizes, tiles) {
           id,
           key: artBitKey(lang, size),
           url: remoteRenderUrl(id, lang, size),
-          file: diskPath(localRenderPath(id, lang, size)),
+          file: diskPath(artDir, localRenderPath(id, lang, size)),
         })
       }
     }
@@ -264,67 +264,84 @@ function buildJobs(ids, locales, sizes, tiles) {
         id,
         key: "tile",
         url: remoteTileUrl(id),
-        file: diskPath(localTilePath(id)),
+        file: diskPath(artDir, localTilePath(id)),
       })
     }
   }
   return jobs
 }
 
-async function main() {
-  if (flag("help")) {
-    help()
-    return
+export async function readArtStatus(artDir = DEFAULT_ART_DIR) {
+  const index = await loadIndex(join(artDir, "index.json"))
+  return {
+    cards: Object.keys(index.cards).length,
+    bytes: await storedBytes(artDir),
   }
+}
+
+export async function runFetchArt(options = {}) {
+  const artDir = options.artDir || DEFAULT_ART_DIR
+  const indexPath = join(artDir, "index.json")
+  const locales = options.locales || ["zhCN", "enUS"]
+  const sizes = options.sizes || [256]
+  const quality = Math.max(1, Math.min(100, Number(options.quality ?? 75) || 75))
+  const concurrency = Math.max(1, Math.min(32, Number(options.concurrency ?? 8) || 8))
+  const tiles = options.tiles !== false
+  const force = Boolean(options.force)
+  const shouldStop = options.shouldStop || (() => false)
+  const onProgress = options.onProgress || (() => {})
+
   await assertFfmpeg()
-  const locales = parseList(option("locales", "zhCN,enUS"), ["zhCN", "enUS"], "语言")
-  const sizes = parseList(option("sizes", "256"), ["256", "512"], "尺寸").map((size) => Number(size))
-  quality = Math.max(1, Math.min(100, Number(option("quality", "75")) || 75))
-  const concurrency = Math.max(1, Math.min(32, Number(option("concurrency", "8")) || 8))
-  const limit = option("limit", "")
-  const onlyIds = option("ids", "")
-  const tiles = !flag("no-tiles")
-  const force = flag("force")
 
   const catalog = JSON.parse(await readFile(join(root, "public", "data", "catalog.json"), "utf8"))
   let ids = catalog.cards.map((card) => card.i).filter((id) => /^[A-Za-z0-9_]+$/.test(id))
-  if (onlyIds) {
-    const wanted = new Set(onlyIds.split(",").map((id) => id.trim()).filter(Boolean))
+  if (options.ids?.length) {
+    const wanted = new Set(options.ids)
     ids = ids.filter((id) => wanted.has(id))
     const found = new Set(ids)
     for (const id of wanted) {
       if (!found.has(id)) console.error(`目录里没有 ${id}`)
     }
   }
-  if (limit) ids = ids.slice(0, Math.max(0, Number(limit) || 0))
+  if (options.limit) ids = ids.slice(0, Math.max(0, Number(options.limit) || 0))
   if (ids.length === 0) throw new Error("没有要下载的卡牌")
 
-  const jobs = buildJobs(ids, locales, sizes, tiles)
-  const index = await loadIndex()
-  await pruneMissing(index)
+  const jobs = buildJobs(artDir, ids, locales, sizes, tiles)
+  const index = await loadIndex(indexPath)
+  await pruneMissing(artDir, index)
+  const flushIndex = createFlusher(indexPath)
   const counts = { saved: 0, exists: 0, missing: 0, failed: 0 }
   let cursor = 0
   let finished = 0
+  let stopped = false
 
-  const projected = estimateMb(catalog.cards.length, locales, sizes, tiles)
+  const projected = estimateMb(catalog.cards.length, locales, sizes, tiles, quality)
   if (projected === null) {
     console.warn("包含 512 时体积会明显超过 400 MB。默认只保存 256。")
   } else {
     console.log(`按抽样，完整目录大约 ${Math.round(projected)} MB（质量 ${quality}，上限 ${BUDGET_MB} MB）。`)
   }
   console.log(`开始下载 ${ids.length} 张卡、${jobs.length} 个 WebP（并发 ${concurrency}）。已有文件会跳过。`)
+  onProgress({ finished, total: jobs.length, ...counts, stopped: false })
 
   async function worker() {
     while (cursor < jobs.length) {
+      if (shouldStop()) {
+        stopped = true
+        return
+      }
       const job = jobs[cursor]
       cursor += 1
       let result
       if (!force && (await fileExists(job.file))) result = "exists"
-      else result = await download(job)
+      else result = await download(job, quality)
       if (result === "saved" || result === "exists") markArt(index, job.id, job.key)
       else if (result === "missing" || !(await fileExists(job.file))) unmarkArt(index, job.id, job.key)
       counts[result] += 1
       finished += 1
+      if (finished % 25 === 0 || finished === jobs.length) {
+        onProgress({ finished, total: jobs.length, ...counts, stopped: false })
+      }
       if (finished % 100 === 0 || finished === jobs.length) {
         console.log(
           `已完成 ${finished}/${jobs.length}，新保存 ${counts.saved}，已存在 ${counts.exists}，无图 ${counts.missing}，失败 ${counts.failed}`,
@@ -336,18 +353,49 @@ async function main() {
 
   await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length) }, () => worker()))
   await flushIndex(index)
-  const mb = (await storedBytes(join(root, "public", "__cursor", "assets", "art"))) / 1024 / 1024
+  const mb = (await storedBytes(artDir)) / 1024 / 1024
   console.log(`索引已写入 ${indexPath}，当前 WebP ${mb.toFixed(1)} MB`)
   if (mb > BUDGET_MB) {
     console.warn(`已超过 ${BUDGET_MB} MB。可以改用：npm run images -- --locales zhCN --quality 70`)
   }
-  if (counts.failed > 0) {
-    console.error("有文件下载失败。再跑一次 npm run images 会从断点继续。")
-    process.exitCode = 1
+  const result = { ...counts, finished, total: jobs.length, bytes: Math.round(mb * 1024 * 1024), stopped }
+  onProgress(result)
+  if (!stopped && counts.failed > 0) {
+    const error = new Error("有文件下载失败。再下载一次会从断点继续。")
+    error.result = result
+    throw error
   }
+  return result
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : error)
-  process.exitCode = 1
-})
+async function main() {
+  if (flag("help")) {
+    help()
+    return
+  }
+  const locales = parseList(option("locales", "zhCN,enUS"), ["zhCN", "enUS"], "语言")
+  const sizes = parseList(option("sizes", "256"), ["256", "512"], "尺寸").map((size) => Number(size))
+  const onlyIds = option("ids", "")
+  const limit = option("limit", "")
+  const { readConfiguredArtDir } = await import("./art-storage.mjs")
+  const result = await runFetchArt({
+    artDir: await readConfiguredArtDir(),
+    locales,
+    sizes,
+    quality: Number(option("quality", "75")) || 75,
+    concurrency: Number(option("concurrency", "8")) || 8,
+    tiles: !flag("no-tiles"),
+    force: flag("force"),
+    ids: onlyIds ? onlyIds.split(",").map((id) => id.trim()).filter(Boolean) : undefined,
+    limit: limit ? Number(limit) || 0 : undefined,
+  })
+  if (result.failed > 0) process.exitCode = 1
+}
+
+const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+if (invokedDirectly) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : error)
+    process.exitCode = 1
+  })
+}

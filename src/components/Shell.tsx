@@ -4,6 +4,7 @@ import { deckCardCount, deckSizeLimit, uniqueCards, validateDeck } from "../lib/
 import { useCatalog } from "../data/catalog"
 import { useDecks } from "../state/decks"
 import { useLocale } from "../state/locale"
+import { ArtSettings } from "./ArtSettings"
 
 export function Shell() {
   const { status, error, index } = useCatalog()
@@ -62,6 +63,7 @@ export function Shell() {
                 EN
               </button>
             </div>
+            <ArtSettings />
           </div>
         </div>
       </header>
