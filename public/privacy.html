@@ -8,7 +8,7 @@
       :root { color-scheme: dark; }
       body {
         margin: 0;
-        padding: 28px 20px 48px;
+        padding: calc(28px + env(safe-area-inset-top)) 20px calc(48px + env(safe-area-inset-bottom));
         font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
         background: #0f0a07;
         color: #f5ead6;
@@ -19,10 +19,18 @@
       h2 { font-size: 1.1rem; margin: 28px 0 8px; color: #ebd08f; }
       p, li { color: #ddd0ba; }
       a { color: #ebd08f; }
+      .privacy-back { margin: 0 0 18px; }
+      .privacy-back a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        text-decoration: none;
+      }
     </style>
   </head>
   <body>
     <main>
+      <p class="privacy-back"><a href="/">返回图鉴</a></p>
       <h1>隐私说明</h1>
       <p>烬炉图鉴是炉石传说卡牌阅览和套牌构筑工具。本应用不是暴雪娱乐的官方产品。</p>
       <h2>保存在这台设备上的内容</h2>

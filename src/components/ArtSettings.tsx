@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { Link } from "react-router-dom"
 import { isNativeApp } from "../lib/native"
 import { useArt } from "../state/art"
 import { useToast } from "../state/toast"
@@ -183,7 +184,9 @@ export function ArtSettings() {
                   套牌和语言选项保存在本机。卡牌图片从网络加载。本应用不是暴雪官方产品。
                 </p>
                 <p className="settings-note">
-                  <a href="/privacy.html">查看隐私说明</a>
+                  <Link to="/privacy" onClick={() => setOpen(false)}>
+                    查看隐私说明
+                  </Link>
                 </p>
               </section>
             ) : (

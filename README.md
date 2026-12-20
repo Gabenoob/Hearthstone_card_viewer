@@ -35,7 +35,7 @@ npm run open:ios
 6. 菜单 Product → Archive，然后 Distribute App → App Store Connect。
 7. 在 [App Store Connect](https://appstoreconnect.apple.com/) 新建应用，填写说明、截图和隐私信息后提交审核。
 
-上架前还需要一份可公开访问的隐私政策网址。应用内说明在 `public/privacy.html`。隐私问卷可按「不收集用户数据」填写：套牌只存在本机，看图时会访问 `art.hearthstonejson.com`。
+上架前还需要一份可公开访问的隐私政策网址。应用内说明在 `/privacy`，静态页在 `public/privacy.html`，两处都可以返回图鉴。隐私问卷可按「不收集用户数据」填写：套牌只存在本机，看图时会访问 `art.hearthstonejson.com`。
 
 炉石传说的名称和卡牌图像属于暴雪娱乐。这是非官方工具，审核时可能被要求补充授权说明，或因知识产权被拒。
 
