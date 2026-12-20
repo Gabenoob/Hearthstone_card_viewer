@@ -28,6 +28,24 @@ function send(res, status, body) {
   res.end(JSON.stringify(body))
 }
 
+function localHost(hostHeader) {
+  if (!hostHeader) return false
+  const hostname = hostHeader.replace(/:\d+$/, "").replace(/^\[|\]$/g, "")
+  return hostname === "127.0.0.1" || hostname === "localhost" || hostname === "::1"
+}
+
+function sameLocalOrigin(req) {
+  if (!localHost(req.headers.host)) return false
+  const origin = req.headers.origin
+  if (!origin) return true
+  try {
+    const url = new URL(origin)
+    return url.host === req.headers.host && localHost(url.host)
+  } catch {
+    return false
+  }
+}
+
 function readBody(req) {
   return new Promise((resolveBody, reject) => {
     const chunks = []
@@ -157,6 +175,10 @@ export function artApiPlugin(options = {}) {
         return
       }
       try {
+        if (req.method === "POST" && !sameLocalOrigin(req)) {
+          send(res, 403, { error: "只能从本机页面执行这个操作" })
+          return
+        }
         const dir = await artDir()
         if (artRequest) {
           if (req.method !== "GET" && req.method !== "HEAD") {
