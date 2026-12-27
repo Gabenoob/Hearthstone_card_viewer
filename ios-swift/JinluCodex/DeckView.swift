@@ -138,62 +138,53 @@ struct DeckBuilderView: View {
     var body: some View {
         VStack(spacing: 0) {
             if let deck = model.activeDeck, let catalog = model.catalog {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        TextField("套牌名称", text: $name)
-                            .padding(8)
-                            .background(Theme.inkSoft, in: RoundedRectangle(cornerRadius: 8))
-                            .foregroundStyle(Theme.cream)
-                            .onSubmit { model.renameActive(name) }
-                        Text("\(DeckLogic.deckCount(deck))/\(DeckLogic.deckSizeLimit(DeckLogic.uniqueCards(deck.cards, catalog: catalog)))")
-                            .font(.headline)
-                            .foregroundStyle(Theme.gold)
-                    }
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(deck.cards, id: \.dbfId) { entry in
-                                let card = catalog.byDbf[entry.dbfId]
-                                Button {
-                                    model.remove(dbfId: entry.dbfId)
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        Text(card?.cost.map(String.init) ?? "-")
-                                            .font(.caption2.bold())
-                                            .frame(width: 18, height: 18)
-                                            .background(Circle().fill(Theme.mana))
-                                            .foregroundStyle(.white)
-                                        Text("\(entry.count)× \(card?.displayName(model.locale) ?? "未知")")
-                                            .font(.caption)
-                                            .foregroundStyle(card.map { Theme.rarityColor($0.rarity) } ?? Theme.cream)
-                                    }
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 6)
-                                    .background(Theme.inkSoft, in: Capsule())
-                                    .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            TextField("套牌名称", text: $name)
+                                .padding(8)
+                                .background(Theme.inkSoft, in: RoundedRectangle(cornerRadius: 8))
+                                .foregroundStyle(Theme.cream)
+                                .onSubmit { model.renameActive(name) }
+                            Text("\(DeckLogic.deckCount(deck))/\(DeckLogic.deckSizeLimit(DeckLogic.uniqueCards(deck.cards, catalog: catalog)))")
+                                .font(.headline)
+                                .foregroundStyle(Theme.gold)
+                        }
+                        if deck.cards.isEmpty {
+                            Text("还没有选牌。点下面的卡牌加入。")
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.muted)
+                        } else {
+                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                                ForEach(sortedEntries(deck, catalog: catalog), id: \.dbfId) { entry in
+                                    deckRow(entry, catalog: catalog)
                                 }
-                                .buttonStyle(.plain)
+                            }
+                            Text("点一张牌会减少一张")
+                                .font(.caption2)
+                                .foregroundStyle(Theme.muted)
+                        }
+                        HStack {
+                            Button("导出代码") {
+                                if let code = model.exportCode() {
+                                    exported = code
+                                    UIPasteboard.general.string = code
+                                    model.show("牌组代码已复制")
+                                }
+                            }
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.gold)
+                            if !exported.isEmpty {
+                                Text(exported).font(.caption2).foregroundStyle(Theme.muted).lineLimit(1)
                             }
                         }
+                        BrowseView(deckMode: true, scrollCards: false)
+                            .padding(.horizontal, -12)
                     }
-                    HStack {
-                        Button("导出代码") {
-                            if let code = model.exportCode() {
-                                exported = code
-                                UIPasteboard.general.string = code
-                                model.show("牌组代码已复制")
-                            }
-                        }
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.gold)
-                        if !exported.isEmpty {
-                            Text(exported).font(.caption2).foregroundStyle(Theme.muted).lineLimit(1)
-                        }
-                    }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
                 }
-                .padding(.horizontal, 12)
-                .padding(.top, 8)
-                .padding(.bottom, 6)
-                BrowseView(deckMode: true)
             } else {
                 Text("请先新建一套牌").foregroundStyle(Theme.muted)
             }
@@ -202,6 +193,46 @@ struct DeckBuilderView: View {
         .navigationTitle(model.activeDeck.map { Labels.classLabel($0.heroClass) } ?? "套牌")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { name = model.activeDeck?.name ?? "" }
+    }
+
+    private func sortedEntries(_ deck: SavedDeck, catalog: Catalog) -> [DeckEntry] {
+        deck.cards.sorted { left, right in
+            let leftCard = catalog.byDbf[left.dbfId]
+            let rightCard = catalog.byDbf[right.dbfId]
+            let leftCost = leftCard?.cost ?? 99
+            let rightCost = rightCard?.cost ?? 99
+            if leftCost != rightCost { return leftCost < rightCost }
+            return (leftCard?.displayName(model.locale) ?? "").localizedStandardCompare(rightCard?.displayName(model.locale) ?? "") == .orderedAscending
+        }
+    }
+
+    private func deckRow(_ entry: DeckEntry, catalog: Catalog) -> some View {
+        let card = catalog.byDbf[entry.dbfId]
+        return Button {
+            model.remove(dbfId: entry.dbfId)
+        } label: {
+            HStack(spacing: 6) {
+                Text(card?.cost.map(String.init) ?? "-")
+                    .font(.caption.bold())
+                    .frame(width: 22, height: 22)
+                    .background(Circle().fill(Theme.mana))
+                    .foregroundStyle(.white)
+                Text(card?.displayName(model.locale) ?? "未知")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.cream)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text("×\(entry.count)")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.gold)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 8)
+            .background(Theme.inkSoft, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
     }
 }
 

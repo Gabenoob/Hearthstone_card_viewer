@@ -3,6 +3,7 @@ import SwiftUI
 struct BrowseView: View {
     @EnvironmentObject private var model: AppModel
     var deckMode: Bool
+    var scrollCards = true
     @State private var filters = CardFilters()
     @State private var showFilters = false
     @State private var selected: Card?
@@ -123,18 +124,10 @@ struct BrowseView: View {
                 }
             }
 
-            ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 8) {
-                    ForEach(cards) { card in
-                        CardTile(card: card, deckMode: deckMode) {
-                            selected = card
-                        } onAdd: {
-                            model.add(card)
-                        }
-                    }
-                }
-                .padding(.horizontal, 8)
-                .padding(.bottom, 18)
+            if scrollCards {
+                ScrollView { cardGrid }
+            } else {
+                cardGrid
             }
         }
         .background(WoodBackground())
@@ -148,6 +141,20 @@ struct BrowseView: View {
         .sheet(isPresented: $showFilters) {
             FilterSheet(filters: $filters, sets: sets, lockStandard: deckMode && model.activeDeck?.format == 2)
         }
+    }
+
+    private var cardGrid: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 8) {
+            ForEach(cards) { card in
+                CardTile(card: card, deckMode: deckMode) {
+                    selected = card
+                } onAdd: {
+                    model.add(card)
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.bottom, 18)
     }
 
     private var activeLabels: [String] {
