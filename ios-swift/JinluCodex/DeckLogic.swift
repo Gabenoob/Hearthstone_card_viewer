@@ -126,6 +126,15 @@ enum DeckLogic {
         return card.cardClass == cls
     }
 
+    static func selectableClasses(cards: [Card], deck: SavedDeck) -> [String] {
+        let present = uniqueCards(deck.cards, catalogCards: cards)
+        return Labels.classOrder.filter { cls in
+            cards.contains { card in
+                inDeckBuilderPool(card, deck: deck, present: present) && matchesClass(card, cls)
+            }
+        }
+    }
+
     static func keepOnePrinting(_ cards: [Card]) -> [Card] {
         var groups: [String: Card] = [:]
         var extras: [Card] = []
