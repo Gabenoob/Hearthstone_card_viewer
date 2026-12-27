@@ -5,6 +5,7 @@ import { CatalogProvider } from "./data/catalog"
 import { BrowsePage } from "./pages/BrowsePage"
 import { CardDetailPage } from "./pages/CardDetailPage"
 import { DeckPage } from "./pages/DeckPage"
+import { PrivacyPage } from "./pages/PrivacyPage"
 import { ArtProvider } from "./state/art"
 import { DeckProvider } from "./state/decks"
 import { LocaleProvider } from "./state/locale"
@@ -26,6 +27,7 @@ export function App() {
                       <Route path="/lookup" element={<Navigate to="/browse" replace />} />
                       <Route path="/deck" element={<DeckPage />} />
                       <Route path="/card/:cardId" element={<CardDetailPage />} />
+                      <Route path="/privacy" element={<PrivacyPage />} />
                       <Route path="*" element={<Navigate to="/browse" replace />} />
                     </Route>
                   </Routes>

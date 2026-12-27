@@ -14,6 +14,33 @@ npm run build
 npm run preview # http://127.0.0.1:4173
 ```
 
+## iOS 应用（Swift / App Store）
+
+iPhone 应用是原生 SwiftUI，工程在 `ios-swift/JinluCodex.xcodeproj`。卡牌数据随仓库保存。中文卡图和牌表缩略图不进 Git，编译前下载到本地，再随应用安装，之后可以离线查看。套牌保存在这台设备上。网页版仍然可以单独运行。
+
+打开 Xcode 之前，在仓库根目录执行 `node scripts/fetch-ios-art.mjs`。脚本会优先使用 `cwebp`，没有时再用带 libwebp 的 `ffmpeg`。Homebrew 安装的 ffmpeg 如果不能生成 WebP，先执行 `brew install webp`。脚本会把中文卡图和缩略图写到 `ios-swift/JinluCodex/Art`。这个目录不进 Git。
+
+这台 Linux 环境只能编写工程，不能用 Xcode 编译、签名或上传。请先在 Mac 上从 App Store 安装完整的 Xcode，再完成下面步骤。上架需要 Apple Developer Program 会员。
+
+1. 打开终端，进入这个仓库，并确认当前分支包含 `ios-swift`。
+2. 用 Xcode 打开工程：
+
+```bash
+open -a Xcode ios-swift/JinluCodex.xcodeproj
+```
+
+如果系统提示找不到名为 Xcode 的应用，说明还没装好完整的 Xcode。只装了 Command Line Tools 不够。
+
+3. 选中 JinluCodex 目标，在 Signing & Capabilities 里选择你的 Team。
+4. 把 Bundle Identifier 从 `app.jinlu.codex` 改成你在 Apple Developer 里登记的标识。显示名称是「烬炉图鉴」。
+5. 选一台 iPhone 模拟器或用数据线连接的 iPhone，点 Run。确认阅览、搜索、三列卡图、套牌加入和牌组代码导入导出都可用。
+6. 菜单 Product → Archive，然后 Distribute App → App Store Connect。
+7. 在 [App Store Connect](https://appstoreconnect.apple.com/) 新建应用，填写说明、截图和隐私信息后提交审核。
+
+上架前还需要一份可公开访问的隐私政策网址。应用内说明在「设置 → 隐私说明」。隐私问卷可按「不收集用户数据」填写：套牌只存在本机，卡牌图片随应用安装，查看时不需要联网。
+
+炉石传说的名称和卡牌图像属于暴雪娱乐。这是非官方工具，审核时可能被要求补充授权说明，或因知识产权被拒。
+
 仓库里已经带有一份卡牌快照，不跑 `npm run data` 也能直接启动。卡牌图片优先读本机下载的文件；本地没有时，再从 `art.hearthstonejson.com` 获取。页面右上角的「设置」可以关掉本地优先，改存储路径，也可以下载或清空本地图片。
 
 ## 本地图片

@@ -6,3 +6,7 @@ dist
 coverage
 public/__cursor/assets/
 .jinlu-art-storage.json
+ios-swift/JinluCodex/Art/render/
+ios-swift/JinluCodex/Art/tiles/
+*.xcuserstate
+xcuserdata

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { Link } from "react-router-dom"
 import { useArt } from "../state/art"
 import { useToast } from "../state/toast"
 
@@ -278,6 +279,12 @@ export function ArtSettings() {
                 )}
               </div>
             </section>
+
+            <p className="settings-note">
+              <Link to="/privacy" onClick={() => setOpen(false)}>
+                查看隐私说明
+              </Link>
+            </p>
           </div>
         </div>,
           document.body,

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { Card, Card as CardT, SavedDeck } from "../types"
 import { buildIndex } from "../data/model"
 import type { WireCard } from "../data/model"
-import { canAdd, deckSizeLimit, validateDeck } from "./rules"
+import { canAdd, canAddSideboard, deckSizeLimit, validateDeck } from "./rules"
 
 function card(partial: Partial<CardT> & Pick<CardT, "id" | "dbfId" | "name">): Card {
   return {
@@ -292,5 +292,48 @@ describe("deck rules", () => {
     const dk = deck({ heroClass: "DEATHKNIGHT", format: 2, cards: [{ dbfId: blood.dbfId, count: 1 }] })
     expect(canAdd(frost, dk, index).reason).toMatch(/符文/)
     expect(canAdd(blood, deck({ heroClass: "DEATHKNIGHT" }), index).ok).toBe(true)
+  })
+
+  it("lets E.T.C. take three band cards that follow deck rules", () => {
+    const etc = card({
+      id: "ETC_080",
+      dbfId: 90749,
+      name: "乐队经理精英牛头人酋长",
+      cardClass: "NEUTRAL",
+      rarity: "LEGENDARY",
+      set: "BATTLE_OF_THE_BANDS",
+      text: "在构筑你的套牌时，用3张牌组建一支乐队。<b>战吼：发现</b>其中一张！",
+    })
+    const gennCard = card({
+      id: "GIL_692",
+      dbfId: 455,
+      name: "吉恩·格雷迈恩",
+      rarity: "LEGENDARY",
+      mechanics: ["START_OF_GAME"],
+      text: "<b>对战开始时：</b>如果你的套牌中只有法力值消耗为偶数的牌，你的初始英雄技能的法力值消耗为（1）点。",
+    })
+    const spare = card({ id: "CS2_023", dbfId: 564, name: "奥术智慧", type: "SPELL", cost: 3, attack: null, health: null })
+    const bandIndex = lookup([fireball, pyro, anton, warrior, gennCard, etc, spare])
+    expect(canAddSideboard(fireball, etc, deck(), bandIndex).reason).toMatch(/乐队经理/)
+    const withEtc = deck({ format: 1, cards: [{ dbfId: etc.dbfId, count: 1 }] })
+    expect(canAddSideboard(fireball, etc, withEtc, bandIndex).ok).toBe(true)
+    expect(canAddSideboard(warrior, etc, withEtc, bandIndex).reason).toMatch(/职业/)
+    expect(canAddSideboard(gennCard, etc, withEtc, bandIndex).reason).toMatch(/对战开始时/)
+    const oneFireball = deck({
+      format: 1,
+      cards: [{ dbfId: etc.dbfId, count: 1 }, { dbfId: fireball.dbfId, count: 2 }],
+    })
+    expect(canAddSideboard(fireball, etc, oneFireball, bandIndex).reason).toMatch(/最多放入 2 张/)
+    const full = deck({
+      format: 1,
+      cards: [{ dbfId: etc.dbfId, count: 1 }],
+      sideboards: [
+        { dbfId: fireball.dbfId, count: 1, ownerDbfId: etc.dbfId },
+        { dbfId: pyro.dbfId, count: 1, ownerDbfId: etc.dbfId },
+        { dbfId: anton.dbfId, count: 1, ownerDbfId: etc.dbfId },
+      ],
+    })
+    expect(canAddSideboard(fireball, etc, full, bandIndex).reason).toMatch(/只能放 1 张/)
+    expect(canAddSideboard(spare, etc, full, bandIndex).reason).toMatch(/最多 3 张/)
   })
 })

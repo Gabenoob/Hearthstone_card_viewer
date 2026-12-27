@@ -90,6 +90,16 @@ export function Shell() {
           </span>
         </div>
       </footer>
+      <nav className="tabbar" aria-label="手机导航">
+        <NavLink to="/browse">
+          <CardsIcon />
+          <span>卡牌阅览</span>
+        </NavLink>
+        <NavLink to="/deck">
+          <DeckIcon />
+          <span>套牌构筑</span>
+        </NavLink>
+      </nav>
     </div>
   )
 }

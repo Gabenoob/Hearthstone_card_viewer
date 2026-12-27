@@ -85,6 +85,26 @@ export function isBandManager(card: Card): boolean {
   return card.text.includes("组建一支乐队")
 }
 
+const BAND_BANNED_IDS = new Set([
+  "SW_050",
+  "BOT_914",
+  "TOY_700",
+  "DAL_800",
+  "DRG_600",
+  "DRG_610",
+  "DRG_620",
+  "DRG_650",
+  "DRG_660",
+])
+
+export function bandBanReason(card: Card): string | null {
+  if (card.mechanics.includes("START_OF_GAME") || primaryText(card.text).includes("对战开始时")) {
+    return "对战开始时生效的牌不能放进乐队"
+  }
+  if (BAND_BANNED_IDS.has(card.id)) return `「${card.name}」不能放进乐队`
+  return null
+}
+
 const PIP_SET = "ISLAND_VACATION"
 
 export function touristDestination(card: Card): string | null {
@@ -278,7 +298,11 @@ export function canAdd(
     if (size + adding > limit) return { ok: false, reason: `套牌已满（${limit} 张）` }
   }
 
-  const after = [...present, card, ...incoming]
+  const sideCards = deck.sideboards.flatMap((entry) => {
+    const side = lookup.byDbf.get(entry.dbfId)
+    return side && entry.count > 0 ? [side] : []
+  })
+  const after = [...present, ...sideCards, card, ...incoming]
   const runes = runeTotals(after)
   if (runes.blood + runes.frost + runes.unholy > 3) {
     return {
@@ -301,6 +325,10 @@ export function canAddSideboard(
   }
   const formatReason = formatAllows(card, deck.format)
   if (formatReason) return { ok: false, reason: formatReason }
+  const banReason = bandBanReason(card)
+  if (banReason) return { ok: false, reason: banReason }
+  const present = uniqueCards(deck.cards, lookup)
+  if (!inDeckBuilderPool(card, deck, present)) return { ok: false, reason: "这张牌不属于当前职业" }
   const owned = deck.sideboards.filter((entry) => entry.ownerDbfId === owner.dbfId)
   const existing = owned.find((entry) => entry.dbfId === card.dbfId)
   if (existing && existing.count >= 1) return { ok: false, reason: "乐队里的每张牌只能放 1 张" }
@@ -312,6 +340,17 @@ export function canAddSideboard(
   }
   const godReason = oldGodConflict(card, deck, lookup)
   if (godReason) return { ok: false, reason: godReason }
+  const sideCards = owned.flatMap((entry) => {
+    const side = lookup.byDbf.get(entry.dbfId)
+    return side && entry.count > 0 ? [side] : []
+  })
+  const runes = runeTotals([...present, ...sideCards, card])
+  if (runes.blood + runes.frost + runes.unholy > 3) {
+    return {
+      ok: false,
+      reason: `符文超过上限：鲜血 ${runes.blood}、冰霜 ${runes.frost}、邪恶 ${runes.unholy}`,
+    }
+  }
   return { ok: true }
 }
 

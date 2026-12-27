@@ -38,7 +38,10 @@ export function CardDetailProvider({ children }: { children: ReactNode }) {
           >
             <div className="modal-topbar">
               <span className="modal-hint">
-                按 <kbd>ESC</kbd> 关闭
+                <span className="hint-desktop">
+                  按 <kbd>ESC</kbd> 关闭
+                </span>
+                <span className="hint-mobile">关闭</span>
               </span>
               <button type="button" className="modal-close" aria-label="关闭弹窗" onClick={() => setCardId(null)}>
                 <CloseIcon />
