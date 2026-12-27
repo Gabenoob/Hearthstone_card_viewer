@@ -39,8 +39,6 @@ open -a Xcode ios-swift/JinluCodex.xcodeproj
 
 上架前还需要一份可公开访问的隐私政策网址。应用内说明在「设置 → 隐私说明」。隐私问卷可按「不收集用户数据」填写：套牌只存在本机，卡牌图片随应用安装，查看时不需要联网。
 
-仓库里另外还有一份 Capacitor 网页外壳，工程在 `ios/App/App.xcodeproj`。那份需要先 `npm install && npm run build:ios`。原生 Swift 应用不需要 Node。
-
 炉石传说的名称和卡牌图像属于暴雪娱乐。这是非官方工具，审核时可能被要求补充授权说明，或因知识产权被拒。
 
 仓库里已经带有一份卡牌快照，不跑 `npm run data` 也能直接启动。卡牌图片优先读本机下载的文件；本地没有时，再从 `art.hearthstonejson.com` 获取。页面右上角的「设置」可以关掉本地优先，改存储路径，也可以下载或清空本地图片。
