@@ -13,6 +13,7 @@
 		B10000000000000000000004 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* AppModel.swift */; };
 		B10000000000000000000005 /* BrowseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000005 /* BrowseView.swift */; };
 		B10000000000000000000006 /* DeckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* DeckView.swift */; };
+		B10000000000000000000007 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000007 /* Theme.swift */; };
 		B10000000000000000000011 /* catalog.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* catalog.json */; };
 		B10000000000000000000012 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
@@ -25,6 +26,7 @@
 		A10000000000000000000004 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		A10000000000000000000005 /* BrowseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseView.swift; sourceTree = "<group>"; };
 		A10000000000000000000006 /* DeckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckView.swift; sourceTree = "<group>"; };
+		A10000000000000000000007 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		A10000000000000000000011 /* catalog.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = catalog.json; sourceTree = "<group>"; };
 		A10000000000000000000012 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000021 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -58,6 +60,7 @@
 				A10000000000000000000004 /* AppModel.swift */,
 				A10000000000000000000005 /* BrowseView.swift */,
 				A10000000000000000000006 /* DeckView.swift */,
+				A10000000000000000000007 /* Theme.swift */,
 				A10000000000000000000011 /* catalog.json */,
 				A10000000000000000000012 /* Assets.xcassets */,
 				A10000000000000000000021 /* Info.plist */,
@@ -150,6 +153,7 @@
 				B10000000000000000000004 /* AppModel.swift in Sources */,
 				B10000000000000000000005 /* BrowseView.swift in Sources */,
 				B10000000000000000000006 /* DeckView.swift in Sources */,
+				B10000000000000000000007 /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

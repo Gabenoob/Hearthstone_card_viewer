@@ -28,7 +28,14 @@ struct RootView: View {
                 }
                 .padding()
             } else if model.catalog == nil {
-                ProgressView("正在载入卡牌…")
+                VStack(spacing: 12) {
+                    ProgressView()
+                        .tint(Theme.gold)
+                    Text("正在载入卡牌…")
+                        .foregroundStyle(Theme.cream)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(WoodBackground())
             } else {
                 TabView {
                     BrowseView(deckMode: false)
@@ -38,16 +45,20 @@ struct RootView: View {
                     SettingsView()
                         .tabItem { Label("设置", systemImage: "gearshape") }
                 }
-                .tint(Color(red: 0.93, green: 0.72, blue: 0.38))
+                .tint(Theme.gold)
+                .toolbarBackground(Theme.ink, for: .tabBar)
             }
         }
+        .background(Theme.ink)
         .overlay(alignment: .bottom) {
             if let toast = model.toast {
                 Text(toast)
                     .font(.footnote)
+                    .foregroundStyle(Theme.cream)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
-                    .background(.ultraThinMaterial, in: Capsule())
+                    .background(Theme.wood, in: Capsule())
+                    .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
                     .padding(.bottom, 64)
             }
         }

@@ -23,12 +23,38 @@ struct SavedDeck: Codable, Identifiable, Hashable {
     var updatedAt: Double
 }
 
-struct CardFilters {
+struct CardFilters: Equatable {
     var q = ""
     var cls = ""
     var cost: Int?
     var type = ""
+    var rarity = ""
+    var set = ""
+    var mech = ""
+    var school = ""
+    var race = ""
     var scopeStandard = false
+    var showTokens = false
+
+    var activeCount: Int {
+        var count = 0
+        if !q.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { count += 1 }
+        if scopeStandard { count += 1 }
+        if !cls.isEmpty { count += 1 }
+        if cost != nil { count += 1 }
+        if !type.isEmpty { count += 1 }
+        if !rarity.isEmpty { count += 1 }
+        if !set.isEmpty { count += 1 }
+        if !mech.isEmpty { count += 1 }
+        if !school.isEmpty { count += 1 }
+        if !race.isEmpty { count += 1 }
+        if showTokens { count += 1 }
+        return count
+    }
+
+    mutating func reset() {
+        self = CardFilters()
+    }
 }
 
 enum DeckLogic {
@@ -59,12 +85,19 @@ enum DeckLogic {
         var out: [Card] = []
         let present = deck.map { uniqueCards($0.cards, catalogCards: cards) } ?? []
         for card in cards {
-            if !card.collectible { continue }
-            if card.set == "HERO_SKINS" || card.set == "CORE_HIDDEN" || card.set == "VANILLA" { continue }
-            if filters.scopeStandard && !Labels.standardSets.contains(card.set) { continue }
+            if !filters.showTokens && !card.collectible { continue }
+            if card.set == "HERO_SKINS" { continue }
+            if card.set == "CORE_HIDDEN" && filters.set != "CORE_HIDDEN" { continue }
+            if card.set == "VANILLA" && filters.set != "VANILLA" { continue }
+            if !filters.set.isEmpty && card.set != filters.set { continue }
+            if filters.set.isEmpty && filters.scopeStandard && !Labels.standardSets.contains(card.set) { continue }
             if let deck, !inDeckBuilderPool(card, deck: deck, present: present) { continue }
             if !filters.cls.isEmpty && !matchesClass(card, filters.cls) { continue }
             if !filters.type.isEmpty && card.type != filters.type { continue }
+            if !filters.rarity.isEmpty && card.rarity != filters.rarity { continue }
+            if !filters.mech.isEmpty && !card.mechanics.contains(filters.mech) { continue }
+            if !filters.school.isEmpty && card.spellSchool != filters.school { continue }
+            if !filters.race.isEmpty && !card.races.contains(filters.race) { continue }
             if let cost = filters.cost {
                 guard let cardCost = card.cost else { continue }
                 if cost >= 10 {
@@ -95,7 +128,12 @@ enum DeckLogic {
 
     static func keepOnePrinting(_ cards: [Card]) -> [Card] {
         var groups: [String: Card] = [:]
+        var extras: [Card] = []
         for card in cards {
+            if !card.collectible {
+                extras.append(card)
+                continue
+            }
             let key = "\(card.name)\u{0}\(card.type)"
             if let current = groups[key] {
                 if printingRank(card) < printingRank(current) || (printingRank(card) == printingRank(current) && card.dbfId < current.dbfId) {
@@ -105,7 +143,7 @@ enum DeckLogic {
                 groups[key] = card
             }
         }
-        return Array(groups.values)
+        return Array(groups.values) + extras
     }
 
     static func printingRank(_ card: Card) -> Int {
