@@ -106,7 +106,10 @@ enum DeckLogic {
                     continue
                 }
             }
-            if !tokens.isEmpty && !tokens.allSatisfy({ card.blob.contains($0) }) { continue }
+            if !tokens.isEmpty {
+                let haystack = "\(card.displayName(locale))\n\(card.displayText(locale))".lowercased()
+                if !tokens.allSatisfy({ haystack.contains($0) }) { continue }
+            }
             out.append(card)
         }
         let unique = keepOnePrinting(out)

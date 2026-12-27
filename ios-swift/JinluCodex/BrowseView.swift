@@ -45,7 +45,7 @@ struct BrowseView: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(Theme.gold)
-                TextField("名称、效果、拼音或英文", text: $filters.q)
+                TextField("名称或效果", text: $filters.q)
                     .foregroundStyle(Theme.cream)
                 if !filters.q.isEmpty {
                     Button {

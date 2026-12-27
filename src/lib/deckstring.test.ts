@@ -100,13 +100,13 @@ describe("real deck against the catalog", () => {
     expect(issues.filter((issue) => issue.level === "error")).toEqual([])
   })
 
-  it("finds 罗宁 by Chinese, pinyin and English", () => {
+  it("finds 罗宁 by Chinese name and ignores pinyin and English", () => {
     const hits = (query: string) =>
       index.cards.filter((card) => card.collectible && query.split(/\s+/).every((token) => card.blob.includes(token)))
     expect(hits("罗宁").some((card) => card.name === "罗宁")).toBe(true)
-    expect(hits("luo ning").some((card) => card.name === "罗宁")).toBe(true)
-    expect(hits("luoning").some((card) => card.name === "罗宁")).toBe(true)
-    expect(hits("rhonin").some((card) => card.name === "罗宁")).toBe(true)
-    expect(hits("huoqiu").some((card) => card.name === "火球术")).toBe(true)
+    expect(hits("luo ning").some((card) => card.name === "罗宁")).toBe(false)
+    expect(hits("luoning").some((card) => card.name === "罗宁")).toBe(false)
+    expect(hits("rhonin").some((card) => card.name === "罗宁")).toBe(false)
+    expect(hits("huoqiu").some((card) => card.name === "火球术")).toBe(false)
   })
 })

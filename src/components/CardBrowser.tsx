@@ -184,7 +184,7 @@ export function CardBrowser({
           <div className="empty-state">
             <EmptyCardIcon />
             <h3>没有找到符合条件的卡牌</h3>
-            <p>试试输入中文、拼音首字母或英文名，或者放宽左侧的筛选条件。</p>
+            <p>试试输入名称或效果，或者放宽左侧的筛选条件。</p>
             {activeChips.length > 0 && (
               <button
                 type="button"

@@ -18,7 +18,7 @@ export function BrowsePage() {
       <header className="page-intro compact">
         <div className="page-intro-copy">
           <h1>卡牌阅览</h1>
-          <p>按职业、费用、类型、稀有度、系列与关键词检索，支持中文、拼音和英文。</p>
+          <p>按职业、费用、类型、稀有度、系列与关键词检索，可搜索名称和效果。</p>
         </div>
       </header>
       <CardBrowser filters={filters} onFilters={setFilters} />

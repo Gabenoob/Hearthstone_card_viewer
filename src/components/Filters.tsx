@@ -146,7 +146,7 @@ export function Filters({
               ref={searchRef}
               className="search"
               value={value.q}
-              placeholder="名称、效果、拼音或英文"
+              placeholder="名称或效果"
               onChange={(event) => patch({ q: event.target.value })}
             />
             {value.q ? (

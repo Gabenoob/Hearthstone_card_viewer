@@ -86,3 +86,50 @@ describe("type-specific filters", () => {
     expect(filterCards(cards, filters, "zh").map((item) => item.id)).toEqual(["fire"])
   })
 })
+
+describe("name and effect search", () => {
+  const fireball = card({
+    id: "fireball",
+    name: "火球术",
+    nameEn: "Fireball",
+    type: "SPELL",
+    text: "造成6点伤害。",
+    textEn: "Deal 6 damage.",
+    py: "huo qiu shu",
+    ini: "hqs",
+    blob: "火球术\n造成6点伤害。",
+  })
+  const antonidas = card({
+    id: "antonidas",
+    name: "大法师安东尼达斯",
+    nameEn: "Archmage Antonidas",
+    type: "MINION",
+    text: "每当你施放一个法术，将一张‘火球术’置入你的手牌。",
+    textEn: "Whenever you cast a spell, add a 'Fireball' spell to your hand.",
+    py: "da fa shi an dong ni da si",
+    ini: "dfsadnds",
+    blob: "大法师安东尼达斯\n每当你施放一个法术，将一张‘火球术’置入你的手牌。",
+  })
+
+  it("matches Chinese name and effect text", () => {
+    expect(filterCards([fireball, antonidas], { ...defaultFilters(), q: "火球术" }, "zh").map((item) => item.id).sort()).toEqual([
+      "antonidas",
+      "fireball",
+    ])
+    expect(filterCards([fireball, antonidas], { ...defaultFilters(), q: "造成6点" }, "zh").map((item) => item.id)).toEqual(["fireball"])
+  })
+
+  it("does not match pinyin, initials, or English while the locale is Chinese", () => {
+    for (const q of ["huo qiu", "huoqiu", "hqs", "Fireball", "Deal 6"]) {
+      expect(filterCards([fireball, antonidas], { ...defaultFilters(), q }, "zh")).toEqual([])
+    }
+  })
+
+  it("matches English name and effect when the locale is English", () => {
+    expect(filterCards([fireball, antonidas], { ...defaultFilters(), q: "Fireball" }, "en").map((item) => item.id).sort()).toEqual([
+      "antonidas",
+      "fireball",
+    ])
+    expect(filterCards([fireball], { ...defaultFilters(), q: "火球术" }, "en")).toEqual([])
+  })
+})
