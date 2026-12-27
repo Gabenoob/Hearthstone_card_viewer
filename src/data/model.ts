@@ -106,9 +106,7 @@ export function wireToCard(wire: WireCard): Card {
     ini: wire.ini || "",
     blob: "",
   }
-  card.blob = [card.name, card.nameEn, py, py.replace(/ /g, ""), card.ini, stripTags(text), stripTags(textEn)]
-    .join("\n")
-    .toLowerCase()
+  card.blob = [card.name, stripTags(text)].join("\n").toLowerCase()
   return card
 }
 

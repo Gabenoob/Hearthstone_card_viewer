@@ -1,6 +1,13 @@
 import { STANDARD_SET_IDS } from "../labels"
 import type { Card, Filters, Locale } from "../types"
 import { matchesClassFilter } from "./rules"
+import { stripTags } from "./text"
+
+export function searchHaystack(card: Card, locale: Locale): string {
+  const name = locale === "en" ? card.nameEn : card.name
+  const text = locale === "en" ? card.textEn : card.text
+  return `${name}\n${stripTags(text)}`.toLowerCase()
+}
 
 export function defaultFilters(): Filters {
   return {
@@ -46,7 +53,10 @@ export function filterCards(
       } else if (card.cost !== filters.cost) continue
     }
     if (predicate && !predicate(card)) continue
-    if (tokens.length > 0 && !tokens.every((token) => card.blob.includes(token))) continue
+    if (tokens.length > 0) {
+      const haystack = searchHaystack(card, locale)
+      if (!tokens.every((token) => haystack.includes(token))) continue
+    }
     out.push(card)
   }
   const unique = keepOnePrinting(out)

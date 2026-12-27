@@ -132,7 +132,7 @@ private func wireToCard(_ wire: WireCard) -> Card {
     } else {
         runes = nil
     }
-    let blob = [wire.n, nameEn, py, py.replacingOccurrences(of: " ", with: ""), wire.ini ?? "", stripTags(text), stripTags(textEn)]
+    let blob = [wire.n, stripTags(text)]
         .joined(separator: "\n")
         .lowercased()
     return Card(
