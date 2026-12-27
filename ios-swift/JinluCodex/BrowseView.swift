@@ -298,43 +298,22 @@ struct CardTile: View {
     var body: some View {
         VStack(spacing: 4) {
             Button(action: onOpen) {
-                ZStack(alignment: .topLeading) {
-                    AsyncImage(url: card.artURL) { phase in
-                        switch phase {
-                        case .success(let image):
-                            image.resizable().scaledToFit()
-                        default:
-                            RoundedRectangle(cornerRadius: 10)
-                                .fill(Theme.inkSoft)
-                                .overlay(
-                                    VStack(spacing: 4) {
-                                        Circle()
-                                            .fill(Theme.rarityColor(card.rarity))
-                                            .frame(width: 8, height: 8)
-                                        Text(card.displayName(model.locale))
-                                            .font(.caption2)
-                                            .foregroundStyle(Theme.cream)
-                                            .multilineTextAlignment(.center)
-                                            .padding(.horizontal, 4)
-                                    }
-                                )
-                                .aspectRatio(0.72, contentMode: .fit)
-                        }
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(
+                AsyncImage(url: card.artURL) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image.resizable().scaledToFit()
+                    default:
                         RoundedRectangle(cornerRadius: 10)
-                            .stroke(Theme.rarityColor(card.rarity).opacity(0.85), lineWidth: 1.5)
-                    )
-                    .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
-
-                    Text(card.cost.map(String.init) ?? "-")
-                        .font(.caption.bold())
-                        .frame(width: 22, height: 22)
-                        .background(Circle().fill(Theme.mana))
-                        .overlay(Circle().stroke(Color.white.opacity(0.7), lineWidth: 1))
-                        .foregroundStyle(.white)
-                        .padding(3)
+                            .fill(Theme.inkSoft)
+                            .overlay(
+                                Text(card.displayName(model.locale))
+                                    .font(.caption2)
+                                    .foregroundStyle(Theme.cream)
+                                    .multilineTextAlignment(.center)
+                                    .padding(.horizontal, 4)
+                            )
+                            .aspectRatio(0.72, contentMode: .fit)
+                    }
                 }
             }
             .buttonStyle(.plain)
@@ -371,7 +350,6 @@ struct CardDetailView: View {
                         }
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.rarityColor(card.rarity), lineWidth: 2))
 
                     Text(card.displayName(model.locale))
                         .font(.title2.bold())
