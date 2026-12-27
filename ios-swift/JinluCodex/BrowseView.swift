@@ -23,6 +23,13 @@ struct BrowseView: View {
         return ordered
     }
 
+    private var classTabs: [String] {
+        guard deckMode, let catalog = model.catalog, let deck = model.activeDeck else {
+            return Labels.classOrder
+        }
+        return DeckLogic.selectableClasses(cards: catalog.cards, deck: deck)
+    }
+
     var body: some View {
         Group {
             if deckMode {
@@ -57,7 +64,7 @@ struct BrowseView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     FilterChip(title: "全部职业", selected: filters.cls.isEmpty) { filters.cls = "" }
-                    ForEach(Labels.classOrder, id: \.self) { id in
+                    ForEach(classTabs, id: \.self) { id in
                         FilterChip(title: Labels.classLabel(id), selected: filters.cls == id, tint: Theme.classColor(id)) {
                             filters.cls = filters.cls == id ? "" : id
                         }
@@ -141,6 +148,13 @@ struct BrowseView: View {
         .sheet(isPresented: $showFilters) {
             FilterSheet(filters: $filters, sets: sets, lockStandard: deckMode && model.activeDeck?.format == 2)
         }
+        .onAppear { dropUnavailableClass() }
+        .onChange(of: classTabs) { _ in dropUnavailableClass() }
+    }
+
+    private func dropUnavailableClass() {
+        guard deckMode, !filters.cls.isEmpty, !classTabs.contains(filters.cls) else { return }
+        filters.cls = ""
     }
 
     private var cardGrid: some View {
