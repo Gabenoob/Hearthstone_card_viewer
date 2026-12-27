@@ -37,13 +37,22 @@ struct RootView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(WoodBackground())
             } else {
-                TabView {
+                TabView(selection: Binding(
+                    get: { model.tab },
+                    set: { model.tab = $0 }
+                )) {
                     BrowseView(deckMode: false)
                         .tabItem { Label("阅览", systemImage: "square.grid.3x3") }
+                        .tag(AppTab.browse)
                     DeckHomeView()
                         .tabItem { Label("套牌", systemImage: "rectangle.stack") }
+                        .tag(AppTab.decks)
+                    DeckListView()
+                        .tabItem { Label("牌表", systemImage: "list.bullet.rectangle") }
+                        .tag(AppTab.deckList)
                     SettingsView()
                         .tabItem { Label("设置", systemImage: "gearshape") }
+                        .tag(AppTab.settings)
                 }
                 .tint(Theme.gold)
                 .toolbarBackground(Theme.ink, for: .tabBar)

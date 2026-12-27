@@ -52,6 +52,10 @@ struct Card: Identifiable, Hashable {
     var artURL: URL? {
         URL(string: "https://art.hearthstonejson.com/v1/render/latest/zhCN/256x/\(id).png")
     }
+
+    var tileURL: URL? {
+        URL(string: "https://art.hearthstonejson.com/v1/tiles/\(id).png")
+    }
 }
 
 struct Catalog {
@@ -210,7 +214,7 @@ enum Labels {
     ]
 
     static let rarityColors: [String: String] = [
-        "FREE": "C8C2B6", "COMMON": "E8E4DC", "RARE": "4C8FE0", "EPIC": "B05AD4", "LEGENDARY": "F0A04B",
+        "FREE": "FFFFFF", "COMMON": "FFFFFF", "RARE": "4C8FE0", "EPIC": "B05AD4", "LEGENDARY": "F0A04B",
     ]
 
     static let classColors: [String: String] = [

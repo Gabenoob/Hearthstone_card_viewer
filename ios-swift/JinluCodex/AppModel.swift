@@ -1,6 +1,10 @@
 import Foundation
 import SwiftUI
 
+enum AppTab: Hashable {
+    case browse, decks, deckList, settings
+}
+
 @MainActor
 final class AppModel: ObservableObject {
     @Published var catalog: Catalog?
@@ -9,6 +13,8 @@ final class AppModel: ObservableObject {
     @Published var decks: [SavedDeck] = []
     @Published var activeDeckId: String?
     @Published var toast: String?
+    @Published var tab: AppTab = .browse
+    @Published var showBuilder = false
 
     private let decksKey = "jinlu.decks"
     private let localeKey = "jinlu.locale"
@@ -65,6 +71,8 @@ final class AppModel: ObservableObject {
         )
         decks.insert(deck, at: 0)
         activeDeckId = deck.id
+        tab = .decks
+        showBuilder = true
         persist()
     }
 

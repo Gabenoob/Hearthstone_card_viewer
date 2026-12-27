@@ -112,19 +112,26 @@ struct DeckHomeView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 if model.activeDeck != nil {
-                    NavigationLink {
-                        DeckBuilderView()
-                    } label: {
-                        Text("继续构筑当前套牌")
+                    HStack(spacing: 10) {
+                        Button("继续选牌") { model.showBuilder = true }
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
                             .background(Theme.goldMid, in: RoundedRectangle(cornerRadius: 12))
                             .foregroundStyle(Theme.ink)
+                        Button("查看牌表") { model.tab = .deckList }
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(Theme.wood, in: RoundedRectangle(cornerRadius: 12))
+                            .foregroundStyle(Theme.gold)
                     }
                     .padding()
                     .background(Theme.ink.opacity(0.92))
                 }
+            }
+            .navigationDestination(isPresented: $model.showBuilder) {
+                DeckBuilderView()
             }
         }
     }
@@ -132,67 +139,112 @@ struct DeckHomeView: View {
 
 struct DeckBuilderView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var name = ""
-    @State private var exported = ""
 
     var body: some View {
         VStack(spacing: 0) {
             if let deck = model.activeDeck, let catalog = model.catalog {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            TextField("套牌名称", text: $name)
-                                .padding(8)
-                                .background(Theme.inkSoft, in: RoundedRectangle(cornerRadius: 8))
-                                .foregroundStyle(Theme.cream)
-                                .onSubmit { model.renameActive(name) }
-                            Text("\(DeckLogic.deckCount(deck))/\(DeckLogic.deckSizeLimit(DeckLogic.uniqueCards(deck.cards, catalog: catalog)))")
-                                .font(.headline)
-                                .foregroundStyle(Theme.gold)
-                        }
-                        if deck.cards.isEmpty {
-                            Text("还没有选牌。点下面的卡牌加入。")
-                                .font(.subheadline)
-                                .foregroundStyle(Theme.muted)
-                        } else {
-                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                                ForEach(sortedEntries(deck, catalog: catalog), id: \.dbfId) { entry in
-                                    deckRow(entry, catalog: catalog)
-                                }
-                            }
-                            Text("点一张牌会减少一张")
-                                .font(.caption2)
-                                .foregroundStyle(Theme.muted)
-                        }
-                        HStack {
-                            Button("导出代码") {
-                                if let code = model.exportCode() {
-                                    exported = code
-                                    UIPasteboard.general.string = code
-                                    model.show("牌组代码已复制")
-                                }
-                            }
-                            .font(.caption.weight(.semibold))
+                HStack {
+                    Text(deck.name)
+                        .font(.headline)
+                        .foregroundStyle(Theme.cream)
+                    Spacer()
+                    Button {
+                        model.showBuilder = false
+                        model.tab = .deckList
+                    } label: {
+                        Text("\(DeckLogic.deckCount(deck))/\(DeckLogic.deckSizeLimit(DeckLogic.uniqueCards(deck.cards, catalog: catalog)))")
+                            .font(.headline)
                             .foregroundStyle(Theme.gold)
-                            if !exported.isEmpty {
-                                Text(exported).font(.caption2).foregroundStyle(Theme.muted).lineLimit(1)
-                            }
-                        }
-                        BrowseView(deckMode: true, scrollCards: false)
-                            .padding(.horizontal, -12)
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.top, 8)
-                    .padding(.bottom, 12)
                 }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                BrowseView(deckMode: true)
             } else {
                 Text("请先新建一套牌").foregroundStyle(Theme.muted)
             }
         }
         .background(WoodBackground())
-        .navigationTitle(model.activeDeck.map { Labels.classLabel($0.heroClass) } ?? "套牌")
+        .navigationTitle("选牌")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { name = model.activeDeck?.name ?? "" }
+    }
+}
+
+struct DeckListView: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var name = ""
+    @State private var exported = ""
+    @State private var selected: Card?
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let deck = model.activeDeck, let catalog = model.catalog {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                TextField("套牌名称", text: $name)
+                                    .padding(8)
+                                    .background(Theme.inkSoft, in: RoundedRectangle(cornerRadius: 8))
+                                    .foregroundStyle(Theme.cream)
+                                    .onSubmit { model.renameActive(name) }
+                                Text("\(DeckLogic.deckCount(deck))/\(DeckLogic.deckSizeLimit(DeckLogic.uniqueCards(deck.cards, catalog: catalog)))")
+                                    .font(.headline)
+                                    .foregroundStyle(Theme.gold)
+                            }
+                            Text("\(Labels.classLabel(deck.heroClass)) · \(Labels.formatLabel(deck.format))")
+                                .font(.caption)
+                                .foregroundStyle(Theme.muted)
+                            if deck.cards.isEmpty {
+                                Text("这套牌还是空的。去选牌页加入卡牌。")
+                                    .foregroundStyle(Theme.muted)
+                            }
+                            ForEach(sortedEntries(deck, catalog: catalog), id: \.dbfId) { entry in
+                                deckRow(entry, catalog: catalog)
+                            }
+                            HStack {
+                                Button("继续选牌") {
+                                    model.tab = .decks
+                                    model.showBuilder = true
+                                }
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Theme.gold)
+                                Spacer()
+                                Button("导出代码") {
+                                    if let code = model.exportCode() {
+                                        exported = code
+                                        UIPasteboard.general.string = code
+                                        model.show("牌组代码已复制")
+                                    }
+                                }
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.gold)
+                            }
+                            if !exported.isEmpty {
+                                Text(exported)
+                                    .font(.caption2)
+                                    .foregroundStyle(Theme.muted)
+                                    .textSelection(.enabled)
+                            }
+                        }
+                        .padding(12)
+                    }
+                } else {
+                    Text("先在套牌页新建或选择一套牌。")
+                        .foregroundStyle(Theme.muted)
+                }
+            }
+            .background(WoodBackground())
+            .navigationTitle("正在构筑")
+            .navigationBarTitleDisplayMode(.inline)
+            .onAppear { name = model.activeDeck?.name ?? "" }
+            .onChange(of: model.activeDeck?.id) { _ in
+                name = model.activeDeck?.name ?? ""
+            }
+            .sheet(item: $selected) { card in
+                CardDetailView(card: card, canAdd: false)
+            }
+        }
     }
 
     private func sortedEntries(_ deck: SavedDeck, catalog: Catalog) -> [DeckEntry] {
@@ -208,31 +260,49 @@ struct DeckBuilderView: View {
 
     private func deckRow(_ entry: DeckEntry, catalog: Catalog) -> some View {
         let card = catalog.byDbf[entry.dbfId]
-        return Button {
-            model.remove(dbfId: entry.dbfId)
-        } label: {
-            HStack(spacing: 6) {
-                Text(card?.cost.map(String.init) ?? "-")
-                    .font(.caption.bold())
-                    .frame(width: 22, height: 22)
-                    .background(Circle().fill(Theme.mana))
-                    .foregroundStyle(.white)
-                Text(card?.displayName(model.locale) ?? "未知")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.cream)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text("×\(entry.count)")
-                    .font(.subheadline.weight(.semibold))
+        return HStack(spacing: 8) {
+            Button {
+                selected = card
+            } label: {
+                HStack(spacing: 8) {
+                    Text(card?.cost.map(String.init) ?? "-")
+                        .font(.caption.bold())
+                        .frame(width: 24, height: 24)
+                        .background(Circle().fill(Theme.mana))
+                        .foregroundStyle(.white)
+                    Text(card?.displayName(model.locale) ?? "未知")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(card.map { Theme.rarityColor($0.rarity) } ?? Theme.cream)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    AsyncImage(url: card?.tileURL) { phase in
+                        switch phase {
+                        case .success(let image):
+                            image.resizable().scaledToFill()
+                        default:
+                            Theme.wood
+                        }
+                    }
+                    .frame(width: 78, height: 28)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+            }
+            .buttonStyle(.plain)
+            Text("\(entry.count)")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(Theme.cream)
+                .frame(width: 18)
+            Button {
+                model.remove(dbfId: entry.dbfId)
+            } label: {
+                Image(systemName: "minus.circle.fill")
                     .foregroundStyle(Theme.gold)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 8)
-            .background(Theme.inkSoft, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line, lineWidth: 1))
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(Theme.inkSoft, in: RoundedRectangle(cornerRadius: 8))
     }
 }
 
