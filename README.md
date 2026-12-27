@@ -18,7 +18,7 @@ npm run preview # http://127.0.0.1:4173
 
 iPhone 应用是原生 SwiftUI，工程在 `ios-swift/JinluCodex.xcodeproj`。卡牌数据随仓库保存。中文卡图和牌表缩略图不进 Git，编译前下载到本地，再随应用安装，之后可以离线查看。套牌保存在这台设备上。网页版仍然可以单独运行。
 
-打开 Xcode 之前，在仓库根目录执行 `node scripts/fetch-ios-art.mjs`。这需要 `ffmpeg`。脚本会把中文卡图和缩略图写到 `ios-swift/JinluCodex/Art`。这个目录不进 Git。
+打开 Xcode 之前，在仓库根目录执行 `node scripts/fetch-ios-art.mjs`。脚本会优先使用 `cwebp`，没有时再用带 libwebp 的 `ffmpeg`。Homebrew 安装的 ffmpeg 如果不能生成 WebP，先执行 `brew install webp`。脚本会把中文卡图和缩略图写到 `ios-swift/JinluCodex/Art`。这个目录不进 Git。
 
 这台 Linux 环境只能编写工程，不能用 Xcode 编译、签名或上传。请先在 Mac 上从 App Store 安装完整的 Xcode，再完成下面步骤。上架需要 Apple Developer Program 会员。
 

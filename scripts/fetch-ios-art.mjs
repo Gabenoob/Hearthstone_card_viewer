@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process"
-import { mkdir, readFile, stat, unlink, writeFile } from "node:fs/promises"
+import { mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -20,7 +20,46 @@ async function exists(file) {
   }
 }
 
-async function download(url, dest) {
+async function commandOk(command, args) {
+  try {
+    await execFileAsync(command, args)
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function ffmpegHasLibwebp() {
+  try {
+    const { stdout } = await execFileAsync("ffmpeg", ["-hide_banner", "-encoders"])
+    return stdout.includes("libwebp")
+  } catch {
+    return false
+  }
+}
+
+async function chooseEncoder() {
+  if (await commandOk("cwebp", ["-version"])) return "cwebp"
+  if (await ffmpegHasLibwebp()) return "ffmpeg"
+  throw new Error("这台 Mac 的 ffmpeg 不能生成 WebP。请先执行：brew install webp")
+}
+
+async function toWebp(png, dest, encoder) {
+  const partial = `${dest}.part`
+  try {
+    if (encoder === "cwebp") {
+      await execFileAsync("cwebp", ["-quiet", "-q", "75", png, "-o", partial])
+    } else {
+      await execFileAsync("ffmpeg", ["-y", "-i", png, "-c:v", "libwebp", "-quality", "75", partial])
+    }
+    await rename(partial, dest)
+  } catch (error) {
+    await unlink(partial).catch(() => {})
+    throw error
+  }
+}
+
+async function download(url, dest, encoder) {
   if (await exists(dest)) return "skip"
   const response = await fetch(url, { headers: { "User-Agent": "jinlu-codex/1.0" } })
   if (response.status === 404) return "missing"
@@ -30,7 +69,7 @@ async function download(url, dest) {
   await writeFile(temp, png)
   await mkdir(dirname(dest), { recursive: true })
   try {
-    await execFileAsync("ffmpeg", ["-y", "-i", temp, "-c:v", "libwebp", "-quality", "75", dest])
+    await toWebp(temp, dest, encoder)
   } finally {
     await unlink(temp).catch(() => {})
   }
@@ -80,5 +119,6 @@ for (const id of ids) {
   })
 }
 
-console.log(`cards ${ids.length}, files ${jobs.length}`)
-await pool(jobs, (job) => download(job.url, job.dest))
+const encoder = await chooseEncoder()
+console.log(`cards ${ids.length}, files ${jobs.length}, encoder ${encoder}`)
+await pool(jobs, (job) => download(job.url, job.dest, encoder))
