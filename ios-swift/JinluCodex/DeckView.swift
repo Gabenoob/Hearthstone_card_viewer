@@ -159,7 +159,31 @@ struct DeckBuilderView: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
+                if let owner = DeckLogic.bandOwner(deck: deck, catalog: catalog) {
+                    HStack(spacing: 8) {
+                        bandTargetButton("加入主牌", selected: model.addTarget == .deck) {
+                            model.addTarget = .deck
+                        }
+                        bandTargetButton("加入乐队 \(DeckLogic.bandCount(deck, ownerDbfId: owner.dbfId))/3", selected: model.addTarget == .band) {
+                            model.addTarget = .band
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 6)
+                    if model.addTarget == .band {
+                        Text("乐队里的牌不占套牌张数。每张只能放 1 张，并和主牌一起计算复制上限。")
+                            .font(.caption)
+                            .foregroundStyle(Theme.muted)
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 4)
+                    }
+                }
                 BrowseView(deckMode: true)
+                .onChange(of: model.activeDeck?.cards) { _ in
+                    if model.bandOwner == nil {
+                        model.addTarget = .deck
+                    }
+                }
             } else {
                 Text("请先新建一套牌").foregroundStyle(Theme.muted)
             }
@@ -167,6 +191,21 @@ struct DeckBuilderView: View {
         .background(WoodBackground())
         .navigationTitle("选牌")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            if model.bandOwner == nil { model.addTarget = .deck }
+        }
+    }
+
+    private func bandTargetButton(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(selected ? Theme.goldMid : Theme.inkSoft, in: RoundedRectangle(cornerRadius: 10))
+                .foregroundStyle(selected ? Theme.ink : Theme.gold)
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -201,6 +240,9 @@ struct DeckListView: View {
                             }
                             ForEach(sortedEntries(deck, catalog: catalog), id: \.dbfId) { entry in
                                 deckRow(entry, catalog: catalog)
+                            }
+                            if DeckLogic.bandOwner(deck: deck, catalog: catalog) != nil || !deck.sideboards.isEmpty {
+                                bandSection(deck, catalog: catalog)
                             }
                             HStack {
                                 Button("继续选牌") {
@@ -275,16 +317,10 @@ struct DeckListView: View {
                         .foregroundStyle(card.map { Theme.rarityColor($0.rarity) } ?? Theme.cream)
                         .lineLimit(1)
                     Spacer(minLength: 4)
-                    AsyncImage(url: card?.tileURL) { phase in
-                        switch phase {
-                        case .success(let image):
-                            image.resizable().scaledToFill()
-                        default:
-                            Theme.wood
-                        }
-                    }
-                    .frame(width: 78, height: 28)
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    LocalCardImage(url: card?.tileURL, contentMode: .fill)
+                        .frame(width: 78, height: 28)
+                        .clipped()
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
                 }
             }
             .buttonStyle(.plain)
@@ -294,6 +330,77 @@ struct DeckListView: View {
                 .frame(width: 18)
             Button {
                 model.remove(dbfId: entry.dbfId)
+            } label: {
+                Image(systemName: "minus.circle.fill")
+                    .foregroundStyle(Theme.gold)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(Theme.inkSoft, in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func bandSection(_ deck: SavedDeck, catalog: Catalog) -> some View {
+        let owner = DeckLogic.bandOwner(deck: deck, catalog: catalog)
+        let entries = deck.sideboards.filter { owner == nil || $0.ownerDbfId == owner?.dbfId }
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("乐队")
+                    .font(.headline)
+                    .foregroundStyle(Theme.cream)
+                Spacer()
+                Text("\(entries.reduce(0) { $0 + $1.count })/3")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.gold)
+            }
+            if entries.isEmpty {
+                Text("切到「加入乐队」，再选最多 3 张牌。")
+                    .font(.caption)
+                    .foregroundStyle(Theme.muted)
+            }
+            ForEach(entries, id: \.dbfId) { entry in
+                bandRow(entry, catalog: catalog)
+            }
+            if owner != nil {
+                Button("去选乐队牌") {
+                    model.addTarget = .band
+                    model.tab = .decks
+                    model.showBuilder = true
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.gold)
+            }
+        }
+        .padding(.top, 6)
+    }
+
+    private func bandRow(_ entry: SideEntry, catalog: Catalog) -> some View {
+        let card = catalog.byDbf[entry.dbfId]
+        return HStack(spacing: 8) {
+            Button {
+                selected = card
+            } label: {
+                HStack(spacing: 8) {
+                    Text(card?.cost.map(String.init) ?? "-")
+                        .font(.caption.bold())
+                        .frame(width: 24, height: 24)
+                        .background(Circle().fill(Theme.mana))
+                        .foregroundStyle(.white)
+                    Text(card?.displayName(model.locale) ?? "未知")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(card.map { Theme.rarityColor($0.rarity) } ?? Theme.cream)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    LocalCardImage(url: card?.tileURL, contentMode: .fill)
+                        .frame(width: 78, height: 28)
+                        .clipped()
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+            }
+            .buttonStyle(.plain)
+            Button {
+                model.removeFromBand(dbfId: entry.dbfId, ownerDbfId: entry.ownerDbfId)
             } label: {
                 Image(systemName: "minus.circle.fill")
                     .foregroundStyle(Theme.gold)
@@ -320,7 +427,7 @@ struct SettingsView: View {
                     Text("English").tag(LocaleCode.en)
                 }
                 NavigationLink("隐私说明") { PrivacyView() }
-                Text("卡牌名称随应用安装。图片从 art.hearthstonejson.com 加载。套牌只保存在这台设备上。")
+                Text("卡牌名称和图片都随应用安装，可以离线查看。套牌只保存在这台设备上。")
                     .font(.footnote)
                     .foregroundStyle(Theme.muted)
             }
@@ -339,7 +446,7 @@ struct PrivacyView: View {
                 Text("隐私说明").font(.title.bold()).foregroundStyle(Theme.cream)
                 Text("烬炉图鉴是炉石传说卡牌阅览和套牌构筑工具。本应用不是暴雪娱乐的官方产品。")
                 Text("套牌和卡牌语言保存在本机，不会上传。本应用没有账号，也不收集姓名、邮箱或位置。")
-                Text("卡牌图片从 HearthstoneJSON 的公开地址加载，查看卡牌时设备会访问 art.hearthstonejson.com。")
+                Text("卡牌图片随应用安装。查看卡牌不需要联网。")
                 Text("炉石传说及相关名称、图像的权利归暴雪娱乐所有。")
             }
             .foregroundStyle(Theme.cream)

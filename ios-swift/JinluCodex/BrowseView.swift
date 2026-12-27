@@ -150,6 +150,8 @@ struct BrowseView: View {
                     selected = card
                 } onAdd: {
                     model.add(card)
+                } addTitle: {
+                    model.addTarget == .band ? "加入乐队" : "加入"
                 }
             }
         }
@@ -301,32 +303,30 @@ struct CardTile: View {
     let deckMode: Bool
     let onOpen: () -> Void
     let onAdd: () -> Void
+    var addTitle: () -> String = { "加入" }
 
     var body: some View {
         VStack(spacing: 4) {
             Button(action: onOpen) {
-                AsyncImage(url: card.artURL) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image.resizable().scaledToFit()
-                    default:
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(Theme.inkSoft)
-                            .overlay(
-                                Text(card.displayName(model.locale))
-                                    .font(.caption2)
-                                    .foregroundStyle(Theme.cream)
-                                    .multilineTextAlignment(.center)
-                                    .padding(.horizontal, 4)
-                            )
-                            .aspectRatio(0.72, contentMode: .fit)
-                    }
+                if card.artURL != nil {
+                    LocalCardImage(url: card.artURL)
+                } else {
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(Theme.inkSoft)
+                        .overlay(
+                            Text(card.displayName(model.locale))
+                                .font(.caption2)
+                                .foregroundStyle(Theme.cream)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 4)
+                        )
+                        .aspectRatio(0.72, contentMode: .fit)
                 }
             }
             .buttonStyle(.plain)
             if deckMode {
                 Button(action: onAdd) {
-                    Text("加入")
+                    Text(addTitle())
                         .font(.caption2.bold())
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 5)
@@ -348,15 +348,14 @@ struct CardDetailView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    AsyncImage(url: card.artURL) { phase in
-                        switch phase {
-                        case .success(let image):
-                            image.resizable().scaledToFit()
-                        default:
-                            ProgressView().frame(maxWidth: .infinity, minHeight: 220)
-                        }
+                    if card.artURL != nil {
+                        LocalCardImage(url: card.artURL)
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                    } else {
+                        Text(card.displayName(model.locale))
+                            .frame(maxWidth: .infinity, minHeight: 220)
+                            .foregroundStyle(Theme.cream)
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
 
                     Text(card.displayName(model.locale))
                         .font(.title2.bold())
@@ -399,7 +398,7 @@ struct CardDetailView: View {
                             .foregroundStyle(Theme.muted)
                     }
                     if canAdd {
-                        Button("加入套牌") { model.add(card) }
+                        Button(model.addTarget == .band ? "加入乐队" : "加入套牌") { model.add(card) }
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)

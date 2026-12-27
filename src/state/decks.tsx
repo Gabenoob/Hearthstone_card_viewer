@@ -102,7 +102,13 @@ export function DeckProvider({ children }: { children: ReactNode }) {
         const found = cards.find((entry) => entry.dbfId === dbfId)
         if (found) found.count += delta
         else if (delta > 0) cards.push({ dbfId, count: delta })
-        return { ...deck, cards: cards.filter((entry) => entry.count > 0) }
+        const nextCards = cards.filter((entry) => entry.count > 0)
+        const stillThere = nextCards.some((entry) => entry.dbfId === dbfId)
+        return {
+          ...deck,
+          cards: nextCards,
+          sideboards: stillThere ? deck.sideboards : deck.sideboards.filter((entry) => entry.ownerDbfId !== dbfId),
+        }
       })
     }
     return {

@@ -16,7 +16,9 @@ npm run preview # http://127.0.0.1:4173
 
 ## iOS 应用（Swift / App Store）
 
-iPhone 应用是原生 SwiftUI，工程在 `ios-swift/JinluCodex.xcodeproj`。卡牌数据随应用安装，卡牌图片从网络加载，套牌保存在这台设备上。网页版仍然可以单独运行。
+iPhone 应用是原生 SwiftUI，工程在 `ios-swift/JinluCodex.xcodeproj`。卡牌数据随仓库保存。中文卡图和牌表缩略图不进 Git，编译前下载到本地，再随应用安装，之后可以离线查看。套牌保存在这台设备上。网页版仍然可以单独运行。
+
+打开 Xcode 之前，在仓库根目录执行 `node scripts/fetch-ios-art.mjs`。这需要 `ffmpeg`。脚本会把中文卡图和缩略图写到 `ios-swift/JinluCodex/Art`。这个目录不进 Git。
 
 这台 Linux 环境只能编写工程，不能用 Xcode 编译、签名或上传。请先在 Mac 上从 App Store 安装完整的 Xcode，再完成下面步骤。上架需要 Apple Developer Program 会员。
 
@@ -35,7 +37,7 @@ open -a Xcode ios-swift/JinluCodex.xcodeproj
 6. 菜单 Product → Archive，然后 Distribute App → App Store Connect。
 7. 在 [App Store Connect](https://appstoreconnect.apple.com/) 新建应用，填写说明、截图和隐私信息后提交审核。
 
-上架前还需要一份可公开访问的隐私政策网址。应用内说明在「设置 → 隐私说明」。隐私问卷可按「不收集用户数据」填写：套牌只存在本机，看图时会访问 `art.hearthstonejson.com`。
+上架前还需要一份可公开访问的隐私政策网址。应用内说明在「设置 → 隐私说明」。隐私问卷可按「不收集用户数据」填写：套牌只存在本机，卡牌图片随应用安装，查看时不需要联网。
 
 仓库里另外还有一份 Capacitor 网页外壳，工程在 `ios/App/App.xcodeproj`。那份需要先 `npm install && npm run build:ios`。原生 Swift 应用不需要 Node。
 

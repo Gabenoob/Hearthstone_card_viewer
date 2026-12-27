@@ -203,6 +203,78 @@ enum DeckLogic {
         return total
     }
 
+    static let bandBannedIds: Set<String> = [
+        "SW_050", "BOT_914", "TOY_700", "DAL_800",
+        "DRG_600", "DRG_610", "DRG_620", "DRG_650", "DRG_660",
+    ]
+
+    static func isBandManager(_ card: Card) -> Bool {
+        card.text.contains("组建一支乐队")
+    }
+
+    static func bandOwner(deck: SavedDeck, catalog: Catalog) -> Card? {
+        uniqueCards(deck.cards, catalog: catalog).first(where: isBandManager)
+    }
+
+    static func bandCount(_ deck: SavedDeck, ownerDbfId: Int) -> Int {
+        deck.sideboards.filter { $0.ownerDbfId == ownerDbfId }.reduce(0) { $0 + $1.count }
+    }
+
+    static func bandBanReason(_ card: Card) -> String? {
+        if card.mechanics.contains("START_OF_GAME") || primaryText(card.text).contains("对战开始时") {
+            return "对战开始时生效的牌不能放进乐队"
+        }
+        if bandBannedIds.contains(card.id) {
+            return "「\(card.name)」不能放进乐队"
+        }
+        return nil
+    }
+
+    static func runeCards(_ deck: SavedDeck, catalog: Catalog) -> [Card] {
+        uniqueCards(deck.cards, catalog: catalog) + deck.sideboards.compactMap { catalog.byDbf[$0.dbfId] }
+    }
+
+    static func runeOverflow(_ cards: [Card]) -> String? {
+        var blood = 0, frost = 0, unholy = 0
+        for member in cards {
+            guard let runes = member.runes else { continue }
+            blood = max(blood, runes.blood)
+            frost = max(frost, runes.frost)
+            unholy = max(unholy, runes.unholy)
+        }
+        if blood + frost + unholy > 3 {
+            return "符文超过上限：鲜血 \(blood)、冰霜 \(frost)、邪恶 \(unholy)"
+        }
+        return nil
+    }
+
+    static func canAddSideboard(_ card: Card, deck: SavedDeck, catalog: Catalog) -> String? {
+        guard let owner = bandOwner(deck: deck, catalog: catalog) else {
+            return "请先把乐队经理放进套牌"
+        }
+        if let reason = bandBanReason(card) { return reason }
+        if isFabledAttachment(card) { return "「\(card.name)」是奇闻附属牌，不能单独放进乐队" }
+        let present = uniqueCards(deck.cards, catalog: catalog)
+        if !inDeckBuilderPool(card, deck: deck, present: present) { return "这张牌不属于当前职业" }
+        let owned = deck.sideboards.filter { $0.ownerDbfId == owner.dbfId }
+        if owned.contains(where: { $0.dbfId == card.dbfId && $0.count > 0 }) {
+            return "乐队里的每张牌只能放 1 张"
+        }
+        if owned.reduce(0, { $0 + $1.count }) >= 3 { return "乐队最多 3 张牌" }
+        let limit = maxCopies(card, group: catalog.groups[card.groupKey] ?? [card])
+        if copies(of: card, in: deck, catalog: catalog) + 1 > limit {
+            return limit == 1 ? "传说卡牌最多放入 1 张" : "这张牌最多放入 \(limit) 张"
+        }
+        if primaryText(card.text).range(of: #"^\s*<b>古神</b>"#, options: .regularExpression) != nil {
+            if let existing = present.first(where: {
+                $0.groupKey != card.groupKey && primaryText($0.text).range(of: #"^\s*<b>古神</b>"#, options: .regularExpression) != nil
+            }) {
+                return "一套牌只能放入一张古神，已经有「\(existing.name)」"
+            }
+        }
+        return runeOverflow(runeCards(deck, catalog: catalog) + [card])
+    }
+
     static func isFabledMain(_ card: Card) -> Bool {
         card.collectible && primaryText(card.text).contains("奇闻") && !(fabled[card.id] ?? []).isEmpty
     }
@@ -288,17 +360,7 @@ enum DeckLogic {
         }
         let sizeLimit = deckSizeLimit(present + [card] + incoming)
         if deckCount(deck) + 1 + incoming.count > sizeLimit { return "套牌已满（\(sizeLimit) 张）" }
-        var blood = 0, frost = 0, unholy = 0
-        for member in present + [card] + incoming {
-            guard let runes = member.runes else { continue }
-            blood = max(blood, runes.blood)
-            frost = max(frost, runes.frost)
-            unholy = max(unholy, runes.unholy)
-        }
-        if blood + frost + unholy > 3 {
-            return "符文超过上限：鲜血 \(blood)、冰霜 \(frost)、邪恶 \(unholy)"
-        }
-        return nil
+        return runeOverflow(runeCards(deck, catalog: catalog) + [card] + incoming)
     }
 }
 

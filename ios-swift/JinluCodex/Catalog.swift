@@ -50,11 +50,11 @@ struct Card: Identifiable, Hashable {
     }
 
     var artURL: URL? {
-        URL(string: "https://art.hearthstonejson.com/v1/render/latest/zhCN/256x/\(id).png")
+        BundledArt.renderURL(id: id)
     }
 
     var tileURL: URL? {
-        URL(string: "https://art.hearthstonejson.com/v1/tiles/\(id).png")
+        BundledArt.tileURL(id: id)
     }
 }
 

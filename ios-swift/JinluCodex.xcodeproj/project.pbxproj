@@ -14,8 +14,10 @@
 		B10000000000000000000005 /* BrowseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000005 /* BrowseView.swift */; };
 		B10000000000000000000006 /* DeckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* DeckView.swift */; };
 		B10000000000000000000007 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000007 /* Theme.swift */; };
+		B10000000000000000000008 /* CardArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000008 /* CardArt.swift */; };
 		B10000000000000000000011 /* catalog.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* catalog.json */; };
 		B10000000000000000000012 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* Assets.xcassets */; };
+		B10000000000000000000013 /* Art in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* Art */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -27,8 +29,10 @@
 		A10000000000000000000005 /* BrowseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseView.swift; sourceTree = "<group>"; };
 		A10000000000000000000006 /* DeckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckView.swift; sourceTree = "<group>"; };
 		A10000000000000000000007 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A10000000000000000000008 /* CardArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardArt.swift; sourceTree = "<group>"; };
 		A10000000000000000000011 /* catalog.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = catalog.json; sourceTree = "<group>"; };
 		A10000000000000000000012 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A10000000000000000000013 /* Art */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Art; sourceTree = "<group>"; };
 		A10000000000000000000021 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -61,7 +65,9 @@
 				A10000000000000000000005 /* BrowseView.swift */,
 				A10000000000000000000006 /* DeckView.swift */,
 				A10000000000000000000007 /* Theme.swift */,
+				A10000000000000000000008 /* CardArt.swift */,
 				A10000000000000000000011 /* catalog.json */,
+				A10000000000000000000013 /* Art */,
 				A10000000000000000000012 /* Assets.xcassets */,
 				A10000000000000000000021 /* Info.plist */,
 			);
@@ -137,6 +143,7 @@
 			files = (
 				B10000000000000000000011 /* catalog.json in Resources */,
 				B10000000000000000000012 /* Assets.xcassets in Resources */,
+				B10000000000000000000013 /* Art in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -154,6 +161,7 @@
 				B10000000000000000000005 /* BrowseView.swift in Sources */,
 				B10000000000000000000006 /* DeckView.swift in Sources */,
 				B10000000000000000000007 /* Theme.swift in Sources */,
+				B10000000000000000000008 /* CardArt.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

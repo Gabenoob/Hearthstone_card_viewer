@@ -5,6 +5,10 @@ enum AppTab: Hashable {
     case browse, decks, deckList, settings
 }
 
+enum AddTarget: Hashable {
+    case deck, band
+}
+
 @MainActor
 final class AppModel: ObservableObject {
     @Published var catalog: Catalog?
@@ -15,6 +19,7 @@ final class AppModel: ObservableObject {
     @Published var toast: String?
     @Published var tab: AppTab = .browse
     @Published var showBuilder = false
+    @Published var addTarget: AddTarget = .deck
 
     private let decksKey = "jinlu.decks"
     private let localeKey = "jinlu.locale"
@@ -93,7 +98,16 @@ final class AppModel: ObservableObject {
         persist()
     }
 
+    var bandOwner: Card? {
+        guard let catalog, let deck = activeDeck else { return nil }
+        return DeckLogic.bandOwner(deck: deck, catalog: catalog)
+    }
+
     func add(_ card: Card) {
+        if addTarget == .band {
+            addToBand(card)
+            return
+        }
         guard let catalog, let index = activeIndex else { return }
         if let reason = DeckLogic.canAdd(card, deck: decks[index], catalog: catalog) {
             show(reason)
@@ -121,6 +135,10 @@ final class AppModel: ObservableObject {
         if decks[index].cards[entryIndex].count <= 0 {
             decks[index].cards.remove(at: entryIndex)
         }
+        if !decks[index].cards.contains(where: { $0.dbfId == dbfId && $0.count > 0 }) {
+            decks[index].sideboards.removeAll { $0.ownerDbfId == dbfId }
+            if addTarget == .band { addTarget = .deck }
+        }
         if let card = catalog.byDbf[dbfId], DeckLogic.isFabledMain(card) {
             let stillThere = decks[index].cards.contains { $0.dbfId == dbfId && $0.count > 0 }
             if !stillThere {
@@ -128,6 +146,26 @@ final class AppModel: ObservableObject {
                 decks[index].cards.removeAll { attached.contains($0.dbfId) }
             }
         }
+        decks[index].updatedAt = Date().timeIntervalSince1970
+        persist()
+    }
+
+    func addToBand(_ card: Card) {
+        guard let catalog, let index = activeIndex else { return }
+        if let reason = DeckLogic.canAddSideboard(card, deck: decks[index], catalog: catalog) {
+            show(reason)
+            return
+        }
+        guard let owner = DeckLogic.bandOwner(deck: decks[index], catalog: catalog) else { return }
+        decks[index].sideboards.append(SideEntry(dbfId: card.dbfId, count: 1, ownerDbfId: owner.dbfId))
+        decks[index].updatedAt = Date().timeIntervalSince1970
+        persist()
+        show("已加入乐队「\(card.name)」")
+    }
+
+    func removeFromBand(dbfId: Int, ownerDbfId: Int) {
+        guard let index = activeIndex else { return }
+        decks[index].sideboards.removeAll { $0.dbfId == dbfId && $0.ownerDbfId == ownerDbfId }
         decks[index].updatedAt = Date().timeIntervalSince1970
         persist()
     }
