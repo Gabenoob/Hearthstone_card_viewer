@@ -22,8 +22,8 @@ const execFileAsync = promisify(execFile)
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 export const DEFAULT_ART_DIR = join(root, "public", "__cursor", "assets", "art")
 const USER_AGENT = "jinlu-codex/1.0"
-const BUDGET_MB = 400
-// 49 张卡、WebP 质量 75 的平均体积。512 没有纳入这组抽样。
+const BUDGET_MB = 1000
+// 49 张卡、WebP 质量 75 的平均体积。
 const SAMPLE_KB = { 70: { render: 13.6, tile: 2.9 }, 75: { render: 14.3, tile: 3.1 }, 80: { render: 16.8, tile: 3.6 } }
 
 function flag(name) {
@@ -47,16 +47,17 @@ function help() {
   npm run images -- --ids CS1_113,HERO_01
 
 选项:
-  --locales zhCN,enUS   渲染语言，默认两种
-  --sizes 256           渲染尺寸，默认只有 256。512 容易超过 400 MB
+  --locales zhCN,enUS   渲染语言，默认 zhCN
+  --sizes 256,512       渲染尺寸，默认 256 和 512
   --quality 75          WebP 质量，1 到 100
-  --no-tiles            不下载套牌条图
+  --tiles               同时下载套牌条图
+  --no-tiles            不下载套牌条图（默认）
   --ids a,b             只下载这些卡牌 id
   --limit N             只处理目录里的前 N 张
   --concurrency 8       同时下载数
   --force               已存在的文件也重新下载
 
-默认（中英文 256 加条图、质量 75）按抽样大约 340 MB。
+默认（中文 256 和 512、质量 75）按抽样大约 580 MB。
 中断后重跑会跳过已经保存的 WebP。`)
 }
 
@@ -121,7 +122,7 @@ async function encodeWebp(pngFile, dest, quality) {
       "-quality",
       String(quality),
       "-compression_level",
-      "6",
+      "5",
       "-f",
       "webp",
       part,
@@ -183,8 +184,9 @@ function sampleRate(quality, kind) {
 }
 
 function estimateMb(cardCount, locales, sizes, tiles, quality) {
-  if (sizes.some((size) => size !== 256)) return null
-  const render = cardCount * locales.length * sampleRate(quality, "render")
+  // 抽样中 512 宽 WebP 约为同质量 256 宽 WebP 的 2.5 倍。
+  const render = cardCount * locales.length * sampleRate(quality, "render") *
+    sizes.reduce((total, size) => total + (size === 512 ? 2.5 : 1), 0)
   const tile = tiles ? cardCount * sampleRate(quality, "tile") : 0
   return (render + tile) / 1024
 }
@@ -282,11 +284,11 @@ export async function readArtStatus(artDir = DEFAULT_ART_DIR) {
 export async function runFetchArt(options = {}) {
   const artDir = options.artDir || DEFAULT_ART_DIR
   const indexPath = join(artDir, "index.json")
-  const locales = options.locales || ["zhCN", "enUS"]
-  const sizes = options.sizes || [256]
+  const locales = options.locales || ["zhCN"]
+  const sizes = options.sizes || [256, 512]
   const quality = Math.max(1, Math.min(100, Number(options.quality ?? 75) || 75))
   const concurrency = Math.max(1, Math.min(32, Number(options.concurrency ?? 8) || 8))
-  const tiles = options.tiles !== false
+  const tiles = options.tiles === true
   const force = Boolean(options.force)
   const shouldStop = options.shouldStop || (() => false)
   const onProgress = options.onProgress || (() => {})
@@ -316,11 +318,7 @@ export async function runFetchArt(options = {}) {
   let stopped = false
 
   const projected = estimateMb(catalog.cards.length, locales, sizes, tiles, quality)
-  if (projected === null) {
-    console.warn("包含 512 时体积会明显超过 400 MB。默认只保存 256。")
-  } else {
-    console.log(`按抽样，完整目录大约 ${Math.round(projected)} MB（质量 ${quality}，上限 ${BUDGET_MB} MB）。`)
-  }
+  console.log(`按抽样，完整目录大约 ${Math.round(projected)} MB（质量 ${quality}）。`)
   console.log(`开始下载 ${ids.length} 张卡、${jobs.length} 个 WebP（并发 ${concurrency}）。已有文件会跳过。`)
   onProgress({ finished, total: jobs.length, ...counts, stopped: false })
 
@@ -356,7 +354,7 @@ export async function runFetchArt(options = {}) {
   const mb = (await storedBytes(artDir)) / 1024 / 1024
   console.log(`索引已写入 ${indexPath}，当前 WebP ${mb.toFixed(1)} MB`)
   if (mb > BUDGET_MB) {
-    console.warn(`已超过 ${BUDGET_MB} MB。可以改用：npm run images -- --locales zhCN --quality 70`)
+    console.warn(`已超过 ${BUDGET_MB} MB。请检查图片目录中是否保存了额外的语言或套牌条图。`)
   }
   const result = { ...counts, finished, total: jobs.length, bytes: Math.round(mb * 1024 * 1024), stopped }
   onProgress(result)
@@ -373,8 +371,8 @@ async function main() {
     help()
     return
   }
-  const locales = parseList(option("locales", "zhCN,enUS"), ["zhCN", "enUS"], "语言")
-  const sizes = parseList(option("sizes", "256"), ["256", "512"], "尺寸").map((size) => Number(size))
+  const locales = parseList(option("locales", "zhCN"), ["zhCN", "enUS"], "语言")
+  const sizes = parseList(option("sizes", "256,512"), ["256", "512"], "尺寸").map((size) => Number(size))
   const onlyIds = option("ids", "")
   const limit = option("limit", "")
   const { readConfiguredArtDir } = await import("./art-storage.mjs")
@@ -384,7 +382,7 @@ async function main() {
     sizes,
     quality: Number(option("quality", "75")) || 75,
     concurrency: Number(option("concurrency", "8")) || 8,
-    tiles: !flag("no-tiles"),
+    tiles: flag("tiles") && !flag("no-tiles"),
     force: flag("force"),
     ids: onlyIds ? onlyIds.split(",").map((id) => id.trim()).filter(Boolean) : undefined,
     limit: limit ? Number(limit) || 0 : undefined,

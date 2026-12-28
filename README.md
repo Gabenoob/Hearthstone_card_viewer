@@ -47,13 +47,15 @@ open -a Xcode ios-swift/JinluCodex.xcodeproj
 
 `npm run images` 需要本机的 `ffmpeg`（含 libwebp）。它按当前 `public/data/catalog.json` 下载图片，转成 WebP 后默认写到 `public/__cursor/assets/art/`。这个目录不进 git。已有的 WebP 会跳过，中断后重跑即可续传。用 `npm run dev` 打开页面时，也可以在设置里填写存储路径，再点「下载图片」或「清空」。改路径不会搬动原来的文件。`npm run preview` 在没改路径时写到这次构建的 `dist` 目录。
 
-默认是中文和英文的 256 宽渲染，外加套牌条图，质量 75。按 49 张卡的抽样，全目录大约 340 MB，低于 400 MB。页面上的 512 槽位会直接用这张 256。不要加 `--sizes 512`，那会把体积拉过 400 MB。
+默认只下载中文卡图：浏览用 256 宽 WebP，详情用 512 宽 WebP，质量都是 75。全目录大约 550 MB。套牌条图直接使用 HearthstoneJSON 的 WebP，加载失败时改用 PNG。
 
-某张卡还没下载时，页面会改从远程接口取图。本地文件会先于远程地址使用，包括另一种语言已经下载的图。同一语言只下载了其中一种尺寸时，另一种尺寸会用已有的那张。本地文件加载失败时，也会再试远程地址。
+某张卡还没下载时，页面会改从 HearthstoneJSON 取同一语言的 PNG。本地文件加载失败时也会改用远程地址。浏览时如果只有本地 512 图，会使用这张图；详情缺少本地 512 图时，先取远程 512 图。
+
+发布网站前，在要发布的仓库目录中运行下面的命令，并确认 `cursor-app.json` 指向 `public/__cursor/assets`。图片和 `public/__cursor/assets/art/index.json` 必须一起保留在该目录中。
 
 ```bash
-npm run images
-npm run images -- --locales zhCN --quality 70   # 只要中文，大约 180 MB
+npm run images -- --locales zhCN --sizes 256,512 --quality 75 --no-tiles
+npm run images -- --locales zhCN,enUS --tiles   # 同时下载英文卡图和套牌条图
 ```
 
 其他选项见 `npm run images -- --help`。
